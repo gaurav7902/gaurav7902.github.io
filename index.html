@@ -312,8 +312,8 @@
                                             <dd>Find a node</dd>
                                             <dt><kbd>Esc</kbd></dt>
                                             <dd>
-                                                Clear selection or close
-                                                settings
+                                                Close preview or settings, or
+                                                clear selection
                                             </dd>
                                         </dl>
                                     </details>
@@ -325,7 +325,7 @@
                     <p class="sr-only" id="atlas-keys">
                         Arrow keys pan the graph or move the focused node. Plus
                         and minus zoom. F fits the graph. A plays the reveal.
-                        Escape clears the selection. Slash opens node search.
+                        Escape closes the preview or clears the selection. Slash opens node search.
                         Press question mark for shortcuts. Activate a project
                         node to open its details. Use Move to reposition the map
                         or the selected node with buttons.
@@ -339,18 +339,28 @@
                         aria-describedby="atlas-keys"
                         hidden>
                         <canvas aria-hidden="true"></canvas>
+                        <canvas class="atlas-pulses" aria-hidden="true"></canvas>
                         <div class="atlas-hud" aria-hidden="true">
                             <div class="atlas-hud-top">
                                 <span>Project Atlas // v1</span>
                                 <span data-atlas-counts></span>
                             </div>
                             <div class="atlas-hud-bottom">
-                                <span data-atlas-coordinates></span>
+                                <div class="atlas-hud-position">
+                                    <span class="atlas-boot" data-atlas-boot></span>
+                                    <span data-atlas-coordinates></span>
+                                </div>
                                 <div class="atlas-hud-state">
                                     <span data-atlas-zoom></span>
                                     <span data-atlas-simulation></span>
                                 </div>
                             </div>
+                        </div>
+                        <div class="atlas-preview" id="atlas-preview" role="group" aria-labelledby="atlas-preview-title" hidden>
+                            <strong id="atlas-preview-title"></strong>
+                            <p></p>
+                            <ul class="tags" aria-label="Technologies"></ul>
+                            <button type="button" aria-haspopup="dialog">[ Open details ]</button>
                         </div>
                     </div>
                     <div class="atlas-footer">

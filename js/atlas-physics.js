@@ -21,6 +21,23 @@ export function createAtlasPhysics(nodes, edges, onTick, repulsion) {
         -repulsion.node * Math.sqrt(1 + node.neighbors.size * 0.5);
     const nodeRepulsion = forceManyBody().strength(nodeCharge);
     const edgeRepulsion = createEdgeRepulsion(edges, repulsion.edge);
+    let pointer;
+    let held;
+
+    function repelPointer(alpha) {
+        if (!pointer || held) return;
+        for (const node of nodes.values()) {
+            if (node.fx != null || node.filtered) continue;
+            const dx = node.x - pointer.x;
+            const dy = node.y - pointer.y;
+            const distance = Math.hypot(dx, dy);
+            if (!distance || distance >= pointer.radius) continue;
+            const strength = alpha * 50 * (1 - distance / pointer.radius) / distance;
+            node.vx += dx * strength;
+            node.vy += dy * strength;
+        }
+    }
+
     const simulation = forceSimulation([...nodes.values()])
         .stop()
         .force(
@@ -33,6 +50,7 @@ export function createAtlasPhysics(nodes, edges, onTick, repulsion) {
         .force("x", forceX(0).strength(forces.centerForce / 100))
         .force("y", forceY(0).strength(forces.centerForce / 100))
         .force("edge-repulsion", edgeRepulsion)
+        .force("pointer", repelPointer)
         .force(
             "collide",
             forceCollide()
@@ -52,7 +70,17 @@ export function createAtlasPhysics(nodes, edges, onTick, repulsion) {
     }));
 
     let active = false;
-    let held;
+
+    function setPointer(next) {
+        pointer = next;
+        if (!active || !pointer || held) return;
+        for (const node of nodes.values()) {
+            if (!node.filtered && node.fx == null && Math.hypot(node.x - pointer.x, node.y - pointer.y) < pointer.radius) {
+                heat(0.075);
+                break;
+            }
+        }
+    }
 
     function move(node, x, y) {
         node.x = x;
@@ -110,5 +138,5 @@ export function createAtlasPhysics(nodes, edges, onTick, repulsion) {
     }
 
     reset();
-    return {heat, move, pin, release, reset, run, setRepulsion};
+    return {heat, move, pin, release, reset, run, setRepulsion, setPointer};
 }

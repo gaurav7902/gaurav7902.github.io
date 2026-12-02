@@ -25,9 +25,10 @@ const dragThreshold = 5;
 const minZoom = 0.2;
 const maxZoom = 4;
 const clamp = (value, min, max) => Math.max(min, Math.min(value, max));
-const revealDuration = 1450;
-const revealLayerDelay = 360;
-const revealProjectStagger = 36;
+const revealDuration = 520;
+const revealLayerDelay = 165;
+const revealProjectStagger = 24;
+const pulseLimit = 24;
 
 function seedOverview(home, nodes) {
     const visited = new Set();
@@ -116,10 +117,18 @@ export function initAtlas() {
     const map = $("#atlas-map");
     const canvas = $("canvas", map);
     const context = canvas.getContext("2d");
+    const pulseCanvas = $(".atlas-pulses", map);
+    const pulses = pulseCanvas.getContext("2d");
     const hudCounts = $("[data-atlas-counts]", map);
     const hudCoordinates = $("[data-atlas-coordinates]", map);
     const hudZoom = $("[data-atlas-zoom]", map);
     const hudSimulation = $("[data-atlas-simulation]", map);
+    const hudBoot = $("[data-atlas-boot]", map);
+    const preview = $("#atlas-preview", map);
+    const previewTitle = $("#atlas-preview-title", preview);
+    const previewLine = $("p", preview);
+    const previewTags = $("ul", preview);
+    const previewAction = $("button", preview);
     const selection = $("#atlas-selection");
     const hint = $("#atlas-hint");
     const readout = $(".atlas-readout");
@@ -149,7 +158,16 @@ export function initAtlas() {
     const motionPreference = matchMedia("(prefers-reduced-motion: reduce)");
     let playing = !motionPreference.matches;
     let visible = !("IntersectionObserver" in window);
+    const finePointer = matchMedia("(any-hover: hover) and (any-pointer: fine)");
+    let revealing = !motionPreference.matches;
     let revealStartedAt;
+    let revealElapsed = 0;
+    let bootLength = -1;
+    let motionRunning = false;
+    let pulseTime = 0;
+    let pulseFrame;
+    let pulsePainted = false;
+    let sceneDirty = true;
     let hovered;
     let width = 0;
     let height = 0;
@@ -159,6 +177,11 @@ export function initAtlas() {
     let autoFit = true;
     let overviewZoom = 1;
     let cursor;
+    let cursorMoved = false;
+    let previewNode;
+    let previewTimer;
+    let previewCandidate;
+    let dismissedPreview;
 
     const home = {
         id: "home",
@@ -235,6 +258,7 @@ export function initAtlas() {
         source: nodes.get(source),
         target: nodes.get(target),
         bend: index % 2 ? 0.08 : -0.08,
+        phase: (index * 0.31) % 1,
     })).filter(({source, target}) => source && target);
     for (const {source, target} of edges) {
         source.neighbors.add(target);
@@ -267,6 +291,12 @@ export function initAtlas() {
         legend.append(chip);
     }
 
+    const bootLog = [
+        "> init atlas",
+        `> loading ${entries.length} nodes`,
+        `> linking ${edges.length} edges`,
+        "> ready",
+    ].join("… ");
     let selected = home;
     seedOverview(home, nodes.values());
     const physics = createAtlasPhysics(
@@ -339,6 +369,7 @@ export function initAtlas() {
     let link;
     let hudLine;
     let clear;
+    let pulseInk;
 
     function readColors() {
         const styles = getComputedStyle(map);
@@ -347,6 +378,7 @@ export function initAtlas() {
         link = read("--atlas-link");
         hudLine = read("--hud-line");
         clear = read("--atlas-clear");
+        pulseInk = read("--hud-text");
         for (const node of entries) {
             if (!node.color) node.ink = read("--atlas-accent");
             else {
@@ -413,59 +445,85 @@ export function initAtlas() {
         return captions;
     }
 
+    function updateBoot() {
+        const length = revealing
+            ? Math.floor(bootLog.length * clamp(revealElapsed / waveEnd, 0, 1))
+            : bootLog.length;
+        if (length === bootLength) return;
+        bootLength = length;
+        // Keep the latest terminal message in the small HUD readout.
+        const typed = bootLog.slice(0, length);
+        hudBoot.textContent = typed.slice(typed.lastIndexOf(">"));
+    }
+
+    function focusedNode() {
+        const element = document.activeElement;
+        if (preview.contains(element)) return previewNode;
+        return element?.matches(":focus-visible") ? nodes.get(element.dataset.node) : undefined;
+    }
+
     function draw(now) {
         frame = undefined;
-        const elapsed =
-            revealStartedAt === undefined ? Infinity : now - revealStartedAt;
-        const animating = elapsed < waveEnd;
-        if (!animating) revealStartedAt = undefined;
+        if (document.hidden) return;
+
+        if (revealing && visible) {
+            revealStartedAt ??= now - revealElapsed;
+            revealElapsed = now - revealStartedAt;
+            if (revealElapsed >= waveEnd) revealing = false;
+            sceneDirty = true;
+        }
+        updateBoot();
+        updateCursor();
+        if (sceneDirty) {
+            sceneDirty = false;
+            drawScene();
+            positionPreview();
+        }
+        drawPulses(now);
+        if (visible && (revealing || (motionRunning && pulses))) requestDraw();
+    }
+
+    function drawScene() {
         for (const node of entries) {
             const {screen, button} = node;
             const x = width / 2 + (node.x - view.x) * view.zoom;
             const y = height / 2 + (node.y - view.y) * view.zoom;
-            const progress = animating
-                ? clamp((elapsed - node.revealAt) / revealDuration, 0, 1)
+            const progress = revealing
+                ? clamp((revealElapsed - node.revealAt) / revealDuration, 0, 1)
                 : 1;
             const reveal = progress * progress * (3 - 2 * progress);
             if (screen.x !== x) button.style.setProperty("--x", `${x}px`);
             if (screen.y !== y) button.style.setProperty("--y", `${y}px`);
+            const pop = progress < 1
+                ? 1 - (1 - progress) ** 2 * Math.cos(progress * Math.PI * 2) * 0.42
+                : 1;
             if (screen.reveal !== reveal) button.style.setProperty("--reveal", reveal);
+            if (screen.pop !== pop) button.style.setProperty("--pop", pop);
+            screen.pop = pop;
             screen.x = x;
             screen.y = y;
             screen.reveal = reveal;
         }
-        const activeElement = document.activeElement;
-        const focused = activeElement?.matches(":focus-visible")
-            ? nodes.get(activeElement.dataset.node)
-            : undefined;
+        const focused = focusedNode();
         const captions = positionCaptions(focused);
-        if (cursor) {
-            const x = Math.round(view.x + (cursor.x - width / 2) / view.zoom);
-            const y = Math.round(view.y + (cursor.y - height / 2) / view.zoom);
-            const text = `X ${x} / Y ${y}`;
-            if (hudCoordinates.textContent !== text) hudCoordinates.textContent = text;
-        } else if (hudCoordinates.textContent !== "X — / Y —") {
-            hudCoordinates.textContent = "X — / Y —";
-        }
-        if (animating && visible && !document.hidden) scheduleDraw();
         if (!context) return;
 
         context.clearRect(0, 0, width, height);
         drawClusters();
         if (!home.filtered) drawPolarGrid();
-        const focus =
-            hovered || focused || (selected.project ? selected : undefined);
+        const focus = hovered || focused;
+        const selectionFocus = selected.project ? selected : undefined;
         const edgeScale = Number(edgeWidth.value) / 100;
         for (const edge of edges) {
             const {source, target, bend} = edge;
-            if (source.filtered || target.filtered) continue;
+            edge.reveal = source.filtered || target.filtered ? 0 : Math.min(source.screen.reveal, target.screen.reveal);
+            if (!edge.reveal) continue;
             const from = source.screen;
             const to = target.screen;
-            const reveal = Math.min(from.reveal, to.reveal);
-            if (reveal === 0) continue;
-            const active = source === focus || target === focus;
-            const cx = (from.x + to.x) / 2 - (to.y - from.y) * bend;
-            const cy = (from.y + to.y) / 2 + (to.x - from.x) * bend;
+            edge.active = source === focus || target === focus ||
+                source === selectionFocus || target === selectionFocus;
+            edge.cx = (from.x + to.x) / 2 - (to.y - from.y) * bend;
+            edge.cy = (from.y + to.y) / 2 + (to.x - from.x) * bend;
             if (!edge.gradient || edge.x1 !== from.x || edge.y1 !== from.y ||
                 edge.x2 !== to.x || edge.y2 !== to.y) {
                 const gradient = context.createLinearGradient(from.x, from.y, to.x, to.y);
@@ -477,21 +535,21 @@ export function initAtlas() {
                 edge.x2 = to.x;
                 edge.y2 = to.y;
             }
-            context.globalAlpha = reveal * (active ? 0.92 : focus ? 0.21 : 0.5);
+            context.globalAlpha = edge.reveal * (edge.active ? 0.92 : focus || selectionFocus ? 0.21 : 0.5);
             context.strokeStyle = edge.gradient;
-            context.lineWidth = (active ? 1.8 : 0.95) * edgeScale;
-            if (active) {
+            context.lineWidth = (edge.active ? 1.8 : 0.95) * edgeScale;
+            if (edge.active) {
                 context.shadowColor = target.ink;
                 context.shadowBlur = 7;
             }
             context.beginPath();
             context.moveTo(from.x, from.y);
-            context.quadraticCurveTo(cx, cy, to.x, to.y);
+            context.quadraticCurveTo(edge.cx, edge.cy, to.x, to.y);
             context.stroke();
             context.shadowBlur = 0;
             if (arrows.checked) {
-                drawArrow(cx, cy, to, target.radius + 5, target.ink);
-                drawArrow(cx, cy, from, source.radius + 5, source.ink);
+                drawArrow(edge.cx, edge.cy, to, target.radius + 5, target.ink);
+                drawArrow(edge.cx, edge.cy, from, source.radius + 5, source.ink);
             }
         }
         context.lineWidth = 0.9;
@@ -508,6 +566,61 @@ export function initAtlas() {
             context.stroke();
         }
         context.globalAlpha = 1;
+    }
+
+    function drawPulses(now) {
+        if (!pulses) return;
+        if (!motionRunning) {
+            if (pulsePainted) pulses.clearRect(0, 0, width, height);
+            pulsePainted = false;
+            return;
+        }
+        if (pulseFrame !== undefined && now - pulseFrame < 30) return;
+        pulseTime += pulseFrame === undefined ? 0 : Math.min(64, now - pulseFrame);
+        pulseFrame = now;
+        if (pulsePainted) pulses.clearRect(0, 0, width, height);
+        pulsePainted = false;
+
+        let count = 0;
+        pulses.fillStyle = pulseInk;
+        for (const edge of edges) {
+            if (!edge.reveal) continue;
+            const fromHome = edge.source === home || edge.target === home;
+            if (!edge.active && !fromHome) continue;
+            const progress = (pulseTime / (edge.active ? 2700 : 10500) + edge.phase) % 1;
+            const span = edge.active ? 1 : 0.35;
+            if (progress >= span) continue;
+            let t = progress / span;
+            const opacity = Math.min(t * 7, (1 - t) * 7, 1);
+            if (!edge.active && edge.target === home) t = 1 - t;
+            const rest = 1 - t;
+            const x = rest ** 2 * edge.source.screen.x + 2 * t * rest * edge.cx + t ** 2 * edge.target.screen.x;
+            const y = rest ** 2 * edge.source.screen.y + 2 * t * rest * edge.cy + t ** 2 * edge.target.screen.y;
+            if (x < 0 || x > width || y < 0 || y > height) continue;
+            pulses.globalAlpha = opacity * edge.reveal * (edge.active ? 0.95 : 0.55);
+            pulses.beginPath();
+            pulses.arc(x, y, edge.active ? 2.1 : 1.55, 0, Math.PI * 2);
+            pulses.fill();
+            pulsePainted = true;
+            if (++count === pulseLimit) break;
+        }
+    }
+
+    function updateCursor() {
+        if (!cursor) {
+            if (hudCoordinates.textContent !== "X — / Y —") hudCoordinates.textContent = "X — / Y —";
+            return;
+        }
+        const x = view.x + (cursor.x - width / 2) / view.zoom;
+        const y = view.y + (cursor.y - height / 2) / view.zoom;
+        const text = `X ${Math.round(x)} / Y ${Math.round(y)}`;
+        if (hudCoordinates.textContent !== text) hudCoordinates.textContent = text;
+        if (cursorMoved) {
+            cursorMoved = false;
+            if (motionRunning && finePointer.matches && !gesture && !hovered && !previewNode) {
+                physics.setPointer({x, y, radius: 56 / view.zoom});
+            } else physics.setPointer();
+        }
     }
 
     function drawClusters() {
@@ -593,8 +706,13 @@ export function initAtlas() {
         context.fill();
     }
 
+    function requestDraw() {
+        if (!document.hidden) frame ??= requestAnimationFrame(draw);
+    }
+
     function scheduleDraw() {
-        frame ??= requestAnimationFrame(draw);
+        sceneDirty = true;
+        requestDraw();
     }
 
     function resize() {
@@ -609,12 +727,12 @@ export function initAtlas() {
                 };
             }
         }
-        if (context) {
-            const ratio = Math.min(window.devicePixelRatio || 1, 2);
-            canvas.width = Math.round(width * ratio);
-            canvas.height = Math.round(height * ratio);
-            context.setTransform(ratio, 0, 0, ratio, 0, 0);
-        }
+        const ratio = Math.min(window.devicePixelRatio || 1, 2);
+        canvas.width = pulseCanvas.width = Math.round(width * ratio);
+        canvas.height = pulseCanvas.height = Math.round(height * ratio);
+        context?.setTransform(ratio, 0, 0, ratio, 0, 0);
+        pulses?.setTransform(ratio, 0, 0, ratio, 0, 0);
+        if (previewNode) measurePreview();
         readColors();
         if (autoFit) frameNodes();
         scheduleDraw();
@@ -724,6 +842,7 @@ export function initAtlas() {
     function startPointer(event) {
         if (
             event.button !== 0 ||
+            preview.contains(event.target) ||
             pointers.size >= 2 ||
             (pointers.size && event.pointerType !== "touch")
         )
@@ -732,6 +851,7 @@ export function initAtlas() {
         const button = event.target.closest(".atlas-node");
         const handle = button || map;
         finishReveal();
+        physics.setPointer();
         const rect = map.getBoundingClientRect();
         const x = event.clientX - rect.left;
         const y = event.clientY - rect.top;
@@ -845,23 +965,38 @@ export function initAtlas() {
     }
 
     function replay() {
-        revealStartedAt = performance.now();
+        if (motionPreference.matches) return;
+        revealing = true;
+        revealElapsed = 0;
+        revealStartedAt = undefined;
         scheduleDraw();
     }
 
     function finishReveal() {
-        if (revealStartedAt === undefined) return;
+        if (!revealing) return;
+        revealing = false;
         revealStartedAt = undefined;
         scheduleDraw();
     }
 
     function updatePlayback() {
+        const onscreen = visible && !document.hidden;
+        const simRunning = playing && onscreen;
+        motionRunning = simRunning && !motionPreference.matches;
         physicsButton.textContent = playing ? "Pause physics" : "Run physics";
-        physics.run(playing && visible && !document.hidden);
-        map.toggleAttribute("data-motion", playing && visible && !document.hidden && !motionPreference.matches);
-        hudSimulation.textContent = playing && visible && !document.hidden ? "Sim running" : "Sim paused";
-        if (visible && !document.hidden && revealStartedAt !== undefined)
-            scheduleDraw();
+        physics.run(simRunning);
+        map.toggleAttribute("data-motion", motionRunning);
+        hudSimulation.textContent = simRunning ? "Sim running" : "Sim paused";
+        if (!motionRunning) {
+            pulseFrame = undefined;
+            physics.setPointer();
+        }
+        if (!onscreen) {
+            revealStartedAt = undefined;
+            if (frame !== undefined) cancelAnimationFrame(frame);
+            frame = undefined;
+        }
+        requestDraw();
     }
 
     function readRepulsion() {
@@ -895,6 +1030,7 @@ export function initAtlas() {
         }
         updateCounts(count);
         setHover();
+        updatePreview();
         matches.hidden = !query;
         matches.value = count
             ? `${count} of ${projects.length} projects`
@@ -930,7 +1066,75 @@ export function initAtlas() {
                 !node || entry === node || node.neighbors.has(entry);
             entry.button.toggleAttribute("data-muted", !related);
         }
+        updatePreview();
         scheduleDraw();
+    }
+
+    function measurePreview() {
+        previewNode.previewWidth = preview.offsetWidth;
+        previewNode.previewHeight = preview.offsetHeight;
+    }
+
+    function positionPreview() {
+        if (!previewNode) return;
+        const {screen, previewWidth, previewHeight, radius} = previewNode;
+        const inset = 12;
+        const gap = Math.max(radius + 9, 20);
+        const right = screen.x + gap;
+        const left = screen.x - gap - previewWidth;
+        const x = clamp(right + previewWidth <= width - inset ? right : left, inset, width - previewWidth - inset);
+        const y = clamp(screen.y - previewHeight / 2, 36, height - previewHeight - 36);
+        preview.style.translate = `${Math.round(x)}px ${Math.round(y)}px`;
+    }
+
+    function showPreview(node) {
+        if (previewNode === node) return;
+        previewNode?.button.removeAttribute("aria-details");
+        previewNode = node;
+        preview.hidden = !node;
+        if (node) {
+            // Place the action immediately after its trigger in sequential focus order.
+            node.button.after(preview);
+            node.button.setAttribute("aria-details", preview.id);
+            preview.dataset.color = node.color;
+            previewTitle.textContent = node.label;
+            previewLine.textContent = node.project.line;
+            previewTags.replaceChildren(...node.project.tags.map((tag) => {
+                const item = document.createElement("li");
+                item.textContent = tag;
+                return item;
+            }));
+            previewAction.dataset.project = node.id;
+            measurePreview();
+            positionPreview();
+        }
+        scheduleDraw();
+    }
+
+    function updatePreview() {
+        if (previewNode && document.activeElement?.closest("#drawer[open]")) return;
+        const focused = focusedNode();
+        const candidate = focused || hovered;
+        if (candidate !== previewCandidate) {
+            clearTimeout(previewTimer);
+            dismissedPreview = undefined;
+            previewCandidate = candidate;
+        }
+        const node = candidate?.project && !candidate.filtered && candidate !== dismissedPreview
+            ? candidate : undefined;
+        clearTimeout(previewTimer);
+        if (node === previewNode) return;
+        if ((node && focused === node) || previewNode?.filtered) showPreview(node);
+        else previewTimer = setTimeout(() => showPreview(node), node ? 180 : 230);
+    }
+
+    function dismissPreview(event) {
+        if (event.key !== "Escape" || !previewNode) return false;
+        clearTimeout(previewTimer);
+        dismissedPreview = previewNode;
+        if (preview.contains(document.activeElement)) previewNode.button.focus({preventScroll: true});
+        showPreview();
+        return true;
     }
 
     map.addEventListener("pointerdown", startPointer);
@@ -938,23 +1142,34 @@ export function initAtlas() {
     map.addEventListener("pointermove", (event) => {
         if (event.pointerType === "touch") return;
         cursor = localPoint(event);
-        scheduleDraw();
+        cursorMoved = true;
+        requestDraw();
+        if (!finePointer.matches) return;
         setHover(
             gesture?.moved
                 ? undefined
+                : preview.contains(event.target) ? previewNode
                 : nodes.get(event.target.closest(".atlas-node")?.dataset.node),
         );
     });
     map.addEventListener("pointerleave", () => {
         cursor = undefined;
+        physics.setPointer();
         setHover();
-        scheduleDraw();
+        requestDraw();
     });
     map.addEventListener("focusin", () => {
-        setHover();
+        updatePreview();
         scheduleDraw();
     });
-    map.addEventListener("focusout", scheduleDraw);
+    map.addEventListener("focusout", () => {
+        queueMicrotask(updatePreview);
+        scheduleDraw();
+    });
+    previewAction.addEventListener("click", () => select(previewNode));
+    document.addEventListener("keydown", (event) => {
+        if (!event.defaultPrevented && !$("dialog[open]")) dismissPreview(event);
+    });
     for (const type of ["pointerup", "pointercancel", "lostpointercapture"]) {
         map.addEventListener(type, endPointer);
     }
@@ -991,7 +1206,7 @@ export function initAtlas() {
         {passive: false},
     );
     map.addEventListener("dblclick", (event) => {
-        zoomBy(event.shiftKey ? 1 / 1.6 : 1.6, localPoint(event));
+        if (!preview.contains(event.target)) zoomBy(event.shiftKey ? 1 / 1.6 : 1.6, localPoint(event));
     });
 
     map.addEventListener("keydown", (event) => {
@@ -1015,7 +1230,8 @@ export function initAtlas() {
             event.preventDefault();
             replay();
         } else if (event.key === "Escape") {
-            select(home);
+            if (!dismissPreview(event)) select(home);
+            event.preventDefault();
         } else if (event.key === "/" || event.key === "?") {
             event.preventDefault();
             event.stopPropagation();
@@ -1042,6 +1258,7 @@ export function initAtlas() {
     physicsButton.addEventListener("click", () => {
         playing = !playing;
         if (playing) physics.heat(0.5);
+        else finishReveal();
         updatePlayback();
     });
     settings.addEventListener("input", ({target}) => {

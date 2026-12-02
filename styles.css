@@ -761,6 +761,19 @@ kbd {
     gap: 0.35rem;
 }
 
+.atlas-hud-position {
+    display: grid;
+    gap: 0.2rem;
+    min-inline-size: 0;
+}
+
+.atlas-boot {
+    color: var(--atlas-accent);
+    overflow: hidden;
+    white-space: nowrap;
+    text-overflow: ellipsis;
+}
+
 .atlas-hud-bottom {
     inset-block: auto 0.78rem;
     align-items: end;
@@ -831,7 +844,7 @@ kbd {
 }
 
 .atlas-node .atlas-dot {
-    scale: calc(0.86 + 0.14 * var(--reveal, 1));
+    scale: var(--pop, 1);
 }
 
 .atlas-node[data-filtered],
@@ -948,6 +961,56 @@ kbd {
 
 .atlas-node:hover {
     z-index: 2;
+}
+
+.atlas-preview {
+    position: absolute;
+    z-index: 5;
+    inset: 0 auto auto 0;
+    display: grid;
+    gap: 0.58rem;
+    inline-size: min(15.5rem, calc(100% - 1.5rem));
+    max-block-size: calc(100% - 4.5rem);
+    overflow: auto;
+    padding: 0.8rem;
+    border: 1px solid var(--atlas-line);
+    border-inline-start: 2px solid var(--node-color);
+    border-radius: 0.35rem;
+    background: var(--atlas-bg);
+    color: var(--atlas-ink);
+    box-shadow: 0 0.5rem 1.5rem color-mix(in srgb, var(--atlas-canvas) 65%, transparent);
+    font: 400 0.8rem/1.45 var(--mono);
+    cursor: auto;
+}
+
+.atlas-preview strong {
+    font-size: 0.93rem;
+}
+
+.atlas-preview p {
+    color: var(--atlas-muted);
+}
+
+.atlas-preview .tags li {
+    border-color: var(--atlas-line);
+    background: var(--atlas-node-bg);
+    color: var(--atlas-ink);
+}
+
+.atlas-preview button {
+    justify-self: start;
+    min-block-size: 2.25rem;
+    padding: 0.25rem 0.5rem;
+    border: 1px solid var(--atlas-line);
+    border-radius: 0.2rem;
+    background: var(--atlas-node-bg);
+    color: var(--hud-text);
+    font: 650 0.75rem/1.3 var(--mono);
+    text-transform: uppercase;
+}
+
+.atlas-preview button:hover {
+    border-color: var(--neon-cyan);
 }
 
 @media (prefers-reduced-motion: no-preference) {
