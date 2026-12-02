@@ -70,6 +70,30 @@ function initBackdropDismiss() {
     }
 }
 
+function initSectionReveal() {
+    if (
+        !("IntersectionObserver" in window) ||
+        matchMedia("(prefers-reduced-motion: reduce)").matches
+    )
+        return;
+    const observer = new IntersectionObserver(
+        (entries) => {
+            for (const entry of entries) {
+                if (!entry.isIntersecting) continue;
+                if (!document.hidden)
+                    entry.target.setAttribute("data-section-reveal", "");
+                observer.unobserve(entry.target);
+            }
+        },
+        {rootMargin: "0px 0px -10%"},
+    );
+    for (const heading of $$(
+        "main > .section > .section-head, .contact-inner",
+    )) {
+        observer.observe(heading);
+    }
+}
+
 export function initUI() {
     applyTheme(root.dataset.theme);
     $(".theme-toggle").addEventListener("click", toggleTheme);
@@ -78,4 +102,5 @@ export function initUI() {
     copy.hidden = false;
     copy.addEventListener("click", copyEmail);
     initBackdropDismiss();
+    initSectionReveal();
 }

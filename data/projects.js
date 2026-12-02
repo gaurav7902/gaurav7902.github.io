@@ -7,6 +7,7 @@
 //   k         short topic label          line      tagline on the card art
 //   icon      Font Awesome icon          c         art colour (orange|lime|blue|yellow|pink|purple)
 //   d         description                tags      small tech tags
+//   atlasLabel shorter label in the graph (optional)
 //   homepage  live demo URL (optional)   featured  show in the default "Featured" view
 
 export const PROJECTS = [
@@ -14,26 +15,28 @@ export const PROJECTS = [
         t: "BuyNest E-Commerce",
         r: "BuyNest-Ecom-Website",
         featured: true,
+        atlasLabel: "BuyNest",
         homepage: "https://buy-nest-ecom-website-frontend.vercel.app/",
         category: "Full Stack Apps",
         k: "Commerce",
         line: "Built for busy people.",
         icon: "fa-bag-shopping",
         c: "orange",
-        d: "A MERN-stack secure ecommerce website with authentication, product discovery, cart, and checkout.",
+        d: "BuyNest puts the full shopping flow in one MERN app. Shoppers can create an account, browse products, add items to a cart, and check out.",
         tags: ["React", "Node.js", "MongoDB"],
     },
     {
         t: "Learning Management System",
         r: "learning-management-sys",
         featured: true,
+        atlasLabel: "Course LMS",
         homepage: "https://learning-management-system-seven-dun.vercel.app/",
         category: "Full Stack Apps",
         k: "Learning",
         line: "Learn more. Build better.",
         icon: "fa-graduation-cap",
         c: "pink",
-        d: "A full-stack LMS for course creation, media delivery, enrollment, and PayPal Sandbox payments.",
+        d: "The LMS brings publishing and enrollment into one app. Instructors can create courses with media, and learners can enroll through a PayPal Sandbox checkout.",
         tags: ["JavaScript", "Node.js", "PayPal API"],
     },
     {
@@ -46,20 +49,21 @@ export const PROJECTS = [
         line: "Make the invisible visible.",
         icon: "fa-diagram-project",
         c: "blue",
-        d: "A visual learning platform for building graphs and watching algorithms and data structures unfold.",
+        d: "Graph Visualizer makes it easier to follow algorithms step by step. Build a graph in the browser and see how an algorithm traverses it.",
         tags: ["JavaScript", "Algorithms"],
     },
     {
         t: "OneDrive Downloader",
         r: "onedrive-dl",
         featured: true,
+        atlasLabel: "OneDrive DL",
         owner: "sharepoint-dl",
         category: "Tools",
         k: "Productivity",
         line: "Small tools. Less friction.",
         icon: "fa-cloud-arrow-down",
         c: "lime",
-        d: "CLI utility to download files and directory structures directly from OneDrive links.",
+        d: "OneDrive Downloader saves the work of downloading shared files one by one. The Python CLI downloads files and preserves directory structures from OneDrive links.",
         tags: ["Python", "CLI"],
     },
     {
@@ -83,7 +87,7 @@ export const PROJECTS = [
         line: "Find the signal.",
         icon: "fa-magnifying-glass-chart",
         c: "purple",
-        d: "A local, conversational job finder that retrieves listings and generates preference-aware answers.",
+        d: "JobSense helps narrow a job search with follow-up questions. The local assistant retrieves listings and uses your preferences to answer questions about them.",
         tags: ["Python", "AI"],
     },
     {
@@ -151,7 +155,7 @@ export const PROJECTS = [
         line: "Always choose the quality.",
         icon: "fa-video",
         c: "yellow",
-        d: "A browser extension that keeps YouTube videos at their highest available quality.",
+        d: "QualityTube saves you from resetting video quality manually. The browser extension selects the highest resolution YouTube offers for each video.",
         tags: ["JavaScript", "YouTube", "Browser"],
         homepage: "https://thegorav.xyz/QualityTube/",
     },
@@ -232,7 +236,7 @@ export const PROJECTS = [
         icon: "fa-film",
         c: "purple",
         d: "A React and Vite movie discovery app for exploring popular films and saving favorites.",
-        tags: ["JavaScript", "Web"],
+        tags: ["JavaScript", "React", "Vite", "Web"],
     },
     {
         t: "Gemini CLI Chat",

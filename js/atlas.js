@@ -1,20 +1,9 @@
 import {$, $$} from "./utils.js";
 import {PROJECTS, GROUP_PROJECTS, ATLAS_LINKS} from "../data/projects.js";
 import {createAtlasPhysics} from "./atlas-physics.js";
+import {connectToolbox} from "./atlas-toolbox.js";
 
 const projects = [...PROJECTS, ...GROUP_PROJECTS];
-const categoryColors = new Map([
-    ["Full Stack Apps", "blue"],
-    ["Tools", "lime"],
-    ["Browser Extensions", "yellow"],
-    ["AI and Data", "purple"],
-    ["Gnome Extensions", "orange"],
-    ["Games", "pink"],
-    ["VSCode Extensions", "mint"],
-    ["Notes", "silver"],
-    ["Group Projects", "coral"],
-]);
-
 const directions = {
     ArrowLeft: {x: -1, y: 0},
     ArrowRight: {x: 1, y: 0},
@@ -55,7 +44,7 @@ function seedOverview(home, nodes) {
     for (const {node, depth, height, slot} of positions) {
         const angle = (slot / slots) * 2 * Math.PI - Math.PI / 6;
         // Give short and long branches a similar reach while spacing their nodes along the way.
-        const innerRadius = 185;
+        const innerRadius = 225;
         const outerRadius =
             480 + 10 * Math.min(depth, 5) + 30 * Math.sin(angle * 3);
         const progress = height ? (depth - 1) / (depth - 1 + height) : 1;
@@ -67,50 +56,96 @@ function seedOverview(home, nodes) {
     }
 }
 
-function findCaptionBox(node, point, occupied, width, height) {
-    const {width: labelWidth, height: labelHeight} = node.captionSize;
-    const inset = 12;
-    const hudInset = 32;
-    if (labelWidth + 2 * inset > width || labelHeight + 2 * hudInset > height)
-        return;
+const captionDirections = [
+    [0, 1],
+    [0, -1],
+    [1, 0],
+    [-1, 0],
+    [0.65, 1],
+    [-0.65, 1],
+    [0.65, -1],
+    [-0.65, -1],
+    [1, 1],
+    [-1, 1],
+    [1, -1],
+    [-1, -1],
+];
 
-    const gap = node.radius + 6;
-    const centerX = point.x - labelWidth / 2;
-    const centerY = point.y - labelHeight / 2;
-    const sideways = labelWidth / 2 + node.radius;
-    for (let offset = 0; offset <= 112; offset += 14) {
-        const distance = gap + offset;
-        const below = point.y + distance;
-        const above = point.y - distance - labelHeight;
-        const candidates = [
-            [centerX, below],
-            [centerX, above],
-            [point.x + distance, centerY],
-            [point.x - distance - labelWidth, centerY],
-            [centerX + sideways / 2, below],
-            [centerX - sideways / 2, below],
-            [centerX + sideways / 2, above],
-            [centerX - sideways / 2, above],
-            [centerX + sideways, below],
-            [centerX - sideways, below],
-            [centerX + sideways, above],
-            [centerX - sideways, above],
-        ];
-        for (const [x, y] of candidates) {
-            const left = clamp(x, inset, width - labelWidth - inset);
-            const top = clamp(y, hudInset, height - labelHeight - hudInset);
-            const right = left + labelWidth;
-            const bottom = top + labelHeight;
-            const overlaps = occupied.some(
-                (box) =>
-                    left < box.right + 2 &&
-                    right > box.left - 2 &&
-                    top < box.bottom + 2 &&
-                    bottom > box.top - 2,
-            );
-            if (!overlaps) return {left, top, right, bottom};
+function captionFits(occupied, left, top, width, height) {
+    const right = left + width;
+    const bottom = top + height;
+    for (const box of occupied) {
+        if (
+            left < box.right + 2 &&
+            right > box.left - 2 &&
+            top < box.bottom + 2 &&
+            bottom > box.top - 2
+        )
+            return false;
+    }
+    return true;
+}
+
+function findCaptionBox(node, occupied, width, height) {
+    const {width: labelWidth, height: labelHeight} = node.captionSize;
+    const minX = 12;
+    const minY = 31;
+    const maxX = width - labelWidth - minX;
+    const maxY = height - labelHeight - 47;
+    if (maxX < minX || maxY < minY) return false;
+
+    const {x, y} = node.screen;
+    const centerX = x - labelWidth / 2;
+    const centerY = y - labelHeight / 2;
+    const gap = node.radius + 7;
+    let left;
+    let top;
+    for (let offset = 0; offset <= 48 && left === undefined; offset += 12) {
+        const reachX = gap + labelWidth / 2 + offset;
+        const reachY = gap + labelHeight / 2 + offset;
+        for (const [dx, dy] of captionDirections) {
+            const candidateX = clamp(centerX + dx * reachX, minX, maxX);
+            const candidateY = clamp(centerY + dy * reachY, minY, maxY);
+            if (
+                !captionFits(
+                    occupied,
+                    candidateX,
+                    candidateY,
+                    labelWidth,
+                    labelHeight,
+                )
+            )
+                continue;
+            left = candidateX;
+            top = candidateY;
+            break;
         }
     }
+
+    // Reserve the nearest free patch for an overview caption in a dense layout.
+    if (left === undefined && node.persistentCaption) {
+        let bestDistance = Infinity;
+        for (let py = minY; py <= maxY; py += 8) {
+            for (let px = minX; px <= maxX; px += 8) {
+                const distance = (px - centerX) ** 2 + (py - centerY) ** 2;
+                if (
+                    distance >= bestDistance ||
+                    !captionFits(occupied, px, py, labelWidth, labelHeight)
+                )
+                    continue;
+                bestDistance = distance;
+                left = px;
+                top = py;
+            }
+        }
+    }
+
+    if (left === undefined) return false;
+    node.captionBox.left = left;
+    node.captionBox.top = top;
+    node.captionBox.right = left + labelWidth;
+    node.captionBox.bottom = top + labelHeight;
+    return true;
 }
 
 export function initAtlas() {
@@ -133,7 +168,11 @@ export function initAtlas() {
     const hint = $("#atlas-hint");
     const readout = $(".atlas-readout");
     const legend = $(".atlas-legend");
-    const categoryButtons = new Map();
+    const skillStatus = $(".atlas-skill-status");
+    const skillSummary = $("span", skillStatus);
+    const categoryButtons = new Map(
+        $$("button", legend).map((chip) => [chip.textContent.trim(), chip]),
+    );
     const categories = new Set();
     const controls = $(".atlas-controls");
     const zoomButtons = $$("[data-zoom]", controls);
@@ -158,7 +197,9 @@ export function initAtlas() {
     const motionPreference = matchMedia("(prefers-reduced-motion: reduce)");
     let playing = !motionPreference.matches;
     let visible = !("IntersectionObserver" in window);
-    const finePointer = matchMedia("(any-hover: hover) and (any-pointer: fine)");
+    const finePointer = matchMedia(
+        "(any-hover: hover) and (any-pointer: fine)",
+    );
     let revealing = !motionPreference.matches;
     let revealStartedAt;
     let revealElapsed = 0;
@@ -182,6 +223,8 @@ export function initAtlas() {
     let previewTimer;
     let previewCandidate;
     let dismissedPreview;
+    let highlightedSkill;
+    let pinnedSkill;
 
     const home = {
         id: "home",
@@ -190,6 +233,9 @@ export function initAtlas() {
         fx: 0,
         fy: 0,
     };
+    const captionBoxes = [];
+    const captionOrder = new Set();
+    const occupied = [];
     const entries = [
         home,
         ...projects.map((project) => ({
@@ -203,6 +249,10 @@ export function initAtlas() {
     for (const [index, node] of entries.entries()) {
         node.neighbors = new Set();
         node.screen = {x: NaN, y: NaN, reveal: NaN, pop: NaN};
+        node.dotBox = {};
+        node.captionBox = {};
+        node.persistentCaption =
+            !node.project || Boolean(node.project.featured);
         nodes.set(node.id, node);
 
         const button = document.createElement("button");
@@ -220,21 +270,33 @@ export function initAtlas() {
         const label = document.createElement("span");
         label.className = "atlas-label";
         label.textContent = node.project
-            ? `${String(index).padStart(2, "0")} / ${node.label}`
+            ? `${String(index).padStart(2, "0")} / ${node.project.atlasLabel || node.label}`
             : "00 / Home";
         label.setAttribute("data-unplaced", "");
         label.setAttribute("aria-hidden", "true");
         node.caption = label;
-        button.append(label);
+
         if (node.project) {
             node.category = node.project.category || "Group Projects";
-            node.color = categoryColors.get(node.category) || node.project.c;
+            node.color =
+                categoryButtons.get(node.category)?.dataset.color ||
+                node.project.c;
             button.dataset.color = node.color;
-            button.toggleAttribute("data-featured", Boolean(node.project.featured));
+            button.toggleAttribute(
+                "data-featured",
+                Boolean(node.project.featured),
+            );
             button.dataset.project = node.project.r;
             button.setAttribute("aria-haspopup", "dialog");
-            node.searchText = [node.label, node.id, node.category, node.project.k, ...node.project.tags]
-                .join(" ").toLowerCase();
+            node.searchText = [
+                node.label,
+                node.id,
+                node.category,
+                node.project.k,
+                ...node.project.tags,
+            ]
+                .join(" ")
+                .toLowerCase();
         } else {
             const logo = document.createElement("img");
             logo.src = "logo.svg";
@@ -251,7 +313,7 @@ export function initAtlas() {
                 reveal(node);
             }
         });
-        map.append(button);
+        map.append(button, label);
     }
 
     const edges = ATLAS_LINKS.map(([source, target], index) => ({
@@ -267,19 +329,35 @@ export function initAtlas() {
     const featured = entries.filter((node) => node.project?.featured);
     for (const node of entries) {
         if (!node.project) continue;
-        const scale = (node.project.featured ? 1.6 : 1) + Math.min(0.3, node.neighbors.size * 0.07);
+        const scale =
+            (node.project.featured ? 1.6 : 1) +
+            Math.min(0.3, node.neighbors.size * 0.07);
         node.button.style.setProperty("--node-scale", scale);
     }
     const clusters = new Map();
-    const categoryOrder = new Set([...categoryColors.keys(), ...entries.map((node) => node.category)]);
+    const categoryOrder = new Set([
+        ...categoryButtons.keys(),
+        ...entries.map((node) => node.category),
+    ]);
     for (const category of categoryOrder) {
         const node = entries.find((entry) => entry.category === category);
-        if (!node?.project) continue;
-        clusters.set(category, {nodes: entries.filter((entry) => entry.category === category)});
-        const chip = document.createElement("button");
-        chip.type = "button";
-        chip.dataset.color = node.color;
-        chip.textContent = category;
+        if (!node?.project) {
+            categoryButtons.get(category)?.remove();
+            categoryButtons.delete(category);
+            continue;
+        }
+        clusters.set(category, {
+            nodes: entries.filter((entry) => entry.category === category),
+        });
+        let chip = categoryButtons.get(category);
+        if (!chip) {
+            chip = document.createElement("button");
+            chip.type = "button";
+            chip.dataset.color = node.color;
+            chip.textContent = category;
+            categoryButtons.set(category, chip);
+            legend.append(chip);
+        }
         chip.setAttribute("aria-pressed", "false");
         chip.setAttribute("aria-controls", map.id);
         chip.addEventListener("click", () => {
@@ -287,8 +365,6 @@ export function initAtlas() {
             filterNodes();
             frameNodes();
         });
-        categoryButtons.set(category, chip);
-        legend.append(chip);
     }
 
     const bootLog = [
@@ -302,7 +378,7 @@ export function initAtlas() {
     const physics = createAtlasPhysics(
         nodes,
         edges,
-        scheduleDraw,
+        onPhysicsTick,
         readRepulsion(),
     );
     const wave = [home];
@@ -325,6 +401,18 @@ export function initAtlas() {
         Math.max(...[...nodes.values()].map((node) => node.revealAt)) +
         revealDuration;
 
+    const clearSkill = connectToolbox(entries, (highlighted, pinned) => {
+        highlightedSkill = highlighted;
+        pinnedSkill = pinned;
+        updateHighlights();
+        updateSkillSummary();
+        scheduleDraw();
+    });
+    $("[data-clear-skill]", skillStatus).addEventListener("click", () => {
+        clearSkill();
+        map.focus({preventScroll: true});
+    });
+
     function select(node) {
         selected = node;
         moveProjectOption.disabled = !node.project;
@@ -346,10 +434,14 @@ export function initAtlas() {
         scheduleDraw();
     }
 
-    function updateHint(count = entries.filter((node) => node.project && !node.filtered).length) {
-        if (selected.project) hint.textContent = selected.project.tags.join(" · ");
+    function updateHint(
+        count = entries.filter((node) => node.project && !node.filtered).length,
+    ) {
+        if (selected.project)
+            hint.textContent = selected.project.tags.join(" · ");
         else if (!count) hint.textContent = "No matching projects.";
-        else hint.textContent = `${count} ${count === 1 ? "project" : "projects"}. Select a node to open its details.`;
+        else
+            hint.textContent = `${count} ${count === 1 ? "project" : "projects"}. Select a node to open its details.`;
     }
 
     function toScreen(point) {
@@ -382,7 +474,8 @@ export function initAtlas() {
         for (const node of entries) {
             if (!node.color) node.ink = read("--atlas-accent");
             else {
-                if (!palette.has(node.color)) palette.set(node.color, read(`--neon-${node.color}`));
+                if (!palette.has(node.color))
+                    palette.set(node.color, read(`--neon-${node.color}`));
                 node.ink = palette.get(node.color);
             }
         }
@@ -391,58 +484,69 @@ export function initAtlas() {
     }
 
     function positionCaptions(focused) {
-        const captions = new Map();
-        if (labels.checked) {
-            const occupied = [];
-            const inView = new Set();
-            for (const node of entries) {
-                const {x, y} = node.screen;
-                if (node.filtered || x < 0 || x > width || y < 0 || y > height)
-                    continue;
-                const radius = node.radius + 3;
-                inView.add(node);
-                occupied.push({
-                    left: x - radius,
-                    right: x + radius,
-                    top: y - radius,
-                    bottom: y + radius,
-                });
-            }
+        captionBoxes.length = 0;
+        captionOrder.clear();
+        occupied.length = 0;
+        for (const node of entries) {
+            const {x, y} = node.screen;
+            node.placed = false;
+            node.inView =
+                labels.checked &&
+                !node.filtered &&
+                x >= 0 &&
+                x <= width &&
+                y >= 0 &&
+                y <= height;
+            if (!node.inView) continue;
+            const radius = node.radius + 3;
+            node.dotBox.left = x - radius;
+            node.dotBox.right = x + radius;
+            node.dotBox.top = y - radius;
+            node.dotBox.bottom = y + radius;
+            occupied.push(node.dotBox);
+        }
 
-            const showProjects =
-                search.value.trim() || view.zoom >= overviewZoom * 1.65;
-            const order = new Set([home, ...featured, focused, selected, hovered]);
-            for (const focus of [focused, hovered]) {
-                if (focus) for (const neighbor of focus.neighbors) order.add(neighbor);
+        if (labels.checked) {
+            captionOrder.add(home);
+            for (const node of featured) captionOrder.add(node);
+            for (const focus of [focused, hovered, selected]) {
+                if (!focus) continue;
+                captionOrder.add(focus);
+                if (focus === hovered || focus === focused) {
+                    for (const neighbor of focus.neighbors)
+                        captionOrder.add(neighbor);
+                }
             }
-            if (showProjects) for (const node of inView) order.add(node);
-            for (const node of order) {
-                if (!inView.has(node)) continue;
-                const point = node.screen;
-                const box = findCaptionBox(
-                    node,
-                    point,
-                    occupied,
-                    width,
-                    height,
-                );
-                if (!box) continue;
-                captions.set(node, box);
-                occupied.push(box);
-                node.caption.style.setProperty(
-                    "--label-x",
-                    `${box.left - point.x}px`,
-                );
-                node.caption.style.setProperty(
-                    "--label-y",
-                    `${box.top - point.y}px`,
-                );
+            if (search.value.trim() || view.zoom >= overviewZoom * 1.65) {
+                for (const node of entries) captionOrder.add(node);
+            }
+            for (const node of captionOrder) {
+                if (
+                    !node.inView ||
+                    !findCaptionBox(node, occupied, width, height)
+                )
+                    continue;
+                node.placed = true;
+                occupied.push(node.captionBox);
+                captionBoxes.push(node);
+                const x = node.captionBox.left;
+                const y = node.captionBox.top;
+                const reveal = node.screen.reveal;
+                if (node.captionReveal !== reveal)
+                    node.caption.style.setProperty("--reveal", reveal);
+                node.captionReveal = reveal;
+                if (node.captionX !== x)
+                    node.caption.style.setProperty("--label-x", `${x}px`);
+                if (node.captionY !== y)
+                    node.caption.style.setProperty("--label-y", `${y}px`);
+                node.captionX = x;
+                node.captionY = y;
             }
         }
-        for (const node of nodes.values()) {
-            node.caption.toggleAttribute("data-unplaced", !captions.has(node));
+        for (const node of entries) {
+            node.caption.toggleAttribute("data-unplaced", !node.placed);
         }
-        return captions;
+        return captionBoxes;
     }
 
     function updateBoot() {
@@ -459,7 +563,9 @@ export function initAtlas() {
     function focusedNode() {
         const element = document.activeElement;
         if (preview.contains(element)) return previewNode;
-        return element?.matches(":focus-visible") ? nodes.get(element.dataset.node) : undefined;
+        return element?.matches(":focus-visible")
+            ? nodes.get(element.dataset.node)
+            : undefined;
     }
 
     function draw(now) {
@@ -494,10 +600,15 @@ export function initAtlas() {
             const reveal = progress * progress * (3 - 2 * progress);
             if (screen.x !== x) button.style.setProperty("--x", `${x}px`);
             if (screen.y !== y) button.style.setProperty("--y", `${y}px`);
-            const pop = progress < 1
-                ? 1 - (1 - progress) ** 2 * Math.cos(progress * Math.PI * 2) * 0.42
-                : 1;
-            if (screen.reveal !== reveal) button.style.setProperty("--reveal", reveal);
+            const pop =
+                progress < 1
+                    ? 1 -
+                      (1 - progress) ** 2 *
+                          Math.cos(progress * Math.PI * 2) *
+                          0.42
+                    : 1;
+            if (screen.reveal !== reveal)
+                button.style.setProperty("--reveal", reveal);
             if (screen.pop !== pop) button.style.setProperty("--pop", pop);
             screen.pop = pop;
             screen.x = x;
@@ -516,17 +627,33 @@ export function initAtlas() {
         const edgeScale = Number(edgeWidth.value) / 100;
         for (const edge of edges) {
             const {source, target, bend} = edge;
-            edge.reveal = source.filtered || target.filtered ? 0 : Math.min(source.screen.reveal, target.screen.reveal);
+            edge.reveal =
+                source.filtered || target.filtered
+                    ? 0
+                    : Math.min(source.screen.reveal, target.screen.reveal);
             if (!edge.reveal) continue;
             const from = source.screen;
             const to = target.screen;
-            edge.active = source === focus || target === focus ||
-                source === selectionFocus || target === selectionFocus;
+            edge.active =
+                source === focus ||
+                target === focus ||
+                source === selectionFocus ||
+                target === selectionFocus;
             edge.cx = (from.x + to.x) / 2 - (to.y - from.y) * bend;
             edge.cy = (from.y + to.y) / 2 + (to.x - from.x) * bend;
-            if (!edge.gradient || edge.x1 !== from.x || edge.y1 !== from.y ||
-                edge.x2 !== to.x || edge.y2 !== to.y) {
-                const gradient = context.createLinearGradient(from.x, from.y, to.x, to.y);
+            if (
+                !edge.gradient ||
+                edge.x1 !== from.x ||
+                edge.y1 !== from.y ||
+                edge.x2 !== to.x ||
+                edge.y2 !== to.y
+            ) {
+                const gradient = context.createLinearGradient(
+                    from.x,
+                    from.y,
+                    to.x,
+                    to.y,
+                );
                 gradient.addColorStop(0, source.ink);
                 gradient.addColorStop(1, target.ink);
                 edge.gradient = gradient;
@@ -535,7 +662,13 @@ export function initAtlas() {
                 edge.x2 = to.x;
                 edge.y2 = to.y;
             }
-            context.globalAlpha = edge.reveal * (edge.active ? 0.92 : focus || selectionFocus ? 0.21 : 0.5);
+            const skillDimmed =
+                highlightedSkill &&
+                !highlightedSkill.nodes.has(source) &&
+                !highlightedSkill.nodes.has(target);
+            const muted = skillDimmed || focus || selectionFocus;
+            context.globalAlpha =
+                edge.reveal * (edge.active ? 0.92 : muted ? 0.21 : 0.5);
             context.strokeStyle = edge.gradient;
             context.lineWidth = (edge.active ? 1.8 : 0.95) * edgeScale;
             if (edge.active) {
@@ -549,11 +682,18 @@ export function initAtlas() {
             context.shadowBlur = 0;
             if (arrows.checked) {
                 drawArrow(edge.cx, edge.cy, to, target.radius + 5, target.ink);
-                drawArrow(edge.cx, edge.cy, from, source.radius + 5, source.ink);
+                drawArrow(
+                    edge.cx,
+                    edge.cy,
+                    from,
+                    source.radius + 5,
+                    source.ink,
+                );
             }
         }
         context.lineWidth = 0.9;
-        for (const [node, box] of captions) {
+        for (const node of captions) {
+            const box = node.captionBox;
             const {x, y, reveal} = node.screen;
             const endX = clamp(x, box.left, box.right);
             const endY = clamp(y, box.top, box.bottom);
@@ -576,7 +716,8 @@ export function initAtlas() {
             return;
         }
         if (pulseFrame !== undefined && now - pulseFrame < 30) return;
-        pulseTime += pulseFrame === undefined ? 0 : Math.min(64, now - pulseFrame);
+        pulseTime +=
+            pulseFrame === undefined ? 0 : Math.min(64, now - pulseFrame);
         pulseFrame = now;
         if (pulsePainted) pulses.clearRect(0, 0, width, height);
         pulsePainted = false;
@@ -587,17 +728,25 @@ export function initAtlas() {
             if (!edge.reveal) continue;
             const fromHome = edge.source === home || edge.target === home;
             if (!edge.active && !fromHome) continue;
-            const progress = (pulseTime / (edge.active ? 2700 : 10500) + edge.phase) % 1;
+            const progress =
+                (pulseTime / (edge.active ? 2700 : 10500) + edge.phase) % 1;
             const span = edge.active ? 1 : 0.35;
             if (progress >= span) continue;
             let t = progress / span;
             const opacity = Math.min(t * 7, (1 - t) * 7, 1);
             if (!edge.active && edge.target === home) t = 1 - t;
             const rest = 1 - t;
-            const x = rest ** 2 * edge.source.screen.x + 2 * t * rest * edge.cx + t ** 2 * edge.target.screen.x;
-            const y = rest ** 2 * edge.source.screen.y + 2 * t * rest * edge.cy + t ** 2 * edge.target.screen.y;
+            const x =
+                rest ** 2 * edge.source.screen.x +
+                2 * t * rest * edge.cx +
+                t ** 2 * edge.target.screen.x;
+            const y =
+                rest ** 2 * edge.source.screen.y +
+                2 * t * rest * edge.cy +
+                t ** 2 * edge.target.screen.y;
             if (x < 0 || x > width || y < 0 || y > height) continue;
-            pulses.globalAlpha = opacity * edge.reveal * (edge.active ? 0.95 : 0.55);
+            pulses.globalAlpha =
+                opacity * edge.reveal * (edge.active ? 0.95 : 0.55);
             pulses.beginPath();
             pulses.arc(x, y, edge.active ? 2.1 : 1.55, 0, Math.PI * 2);
             pulses.fill();
@@ -607,17 +756,27 @@ export function initAtlas() {
     }
 
     function updateCursor() {
+        if (!cursorMoved && !sceneDirty) return;
+        const moved = cursorMoved;
+        cursorMoved = false;
         if (!cursor) {
-            if (hudCoordinates.textContent !== "X — / Y —") hudCoordinates.textContent = "X — / Y —";
+            if (hudCoordinates.textContent !== "X — / Y —")
+                hudCoordinates.textContent = "X — / Y —";
             return;
         }
         const x = view.x + (cursor.x - width / 2) / view.zoom;
         const y = view.y + (cursor.y - height / 2) / view.zoom;
         const text = `X ${Math.round(x)} / Y ${Math.round(y)}`;
-        if (hudCoordinates.textContent !== text) hudCoordinates.textContent = text;
-        if (cursorMoved) {
-            cursorMoved = false;
-            if (motionRunning && finePointer.matches && !gesture && !hovered && !previewNode) {
+        if (hudCoordinates.textContent !== text)
+            hudCoordinates.textContent = text;
+        if (moved) {
+            if (
+                motionRunning &&
+                finePointer.matches &&
+                !gesture &&
+                !hovered &&
+                !previewNode
+            ) {
                 physics.setPointer({x, y, radius: 56 / view.zoom});
             } else physics.setPointer();
         }
@@ -633,8 +792,15 @@ export function initAtlas() {
             let reveal = 0;
             for (const node of cluster.nodes) {
                 const screen = node.screen;
-                if (node.filtered || !screen.reveal || screen.x < 0 || screen.x > width ||
-                    screen.y < 0 || screen.y > height) continue;
+                if (
+                    node.filtered ||
+                    !screen.reveal ||
+                    screen.x < 0 ||
+                    screen.x > width ||
+                    screen.y < 0 ||
+                    screen.y > height
+                )
+                    continue;
                 count++;
                 sumX += screen.x;
                 sumY += screen.y;
@@ -644,12 +810,18 @@ export function initAtlas() {
             if (count < 2) continue;
             const x = sumX / count;
             const y = sumY / count;
-            const spread = Math.sqrt(Math.max(0, sumDistance / count - x * x - y * y));
-            const radius = clamp(spread * 1.4, 36, Math.min(width, height) * 0.52);
+            const spread = Math.sqrt(
+                Math.max(0, sumDistance / count - x * x - y * y),
+            );
+            const radius = clamp(
+                spread * 1.4,
+                36,
+                Math.min(width, height) * 0.52,
+            );
             const glow = context.createRadialGradient(x, y, 0, x, y, radius);
             glow.addColorStop(0, cluster.nodes[0].ink);
             glow.addColorStop(1, clear);
-            context.globalAlpha = 0.095 * reveal / count;
+            context.globalAlpha = (0.095 * reveal) / count;
             context.fillStyle = glow;
             context.fillRect(x - radius, y - radius, 2 * radius, 2 * radius);
         }
@@ -671,7 +843,7 @@ export function initAtlas() {
             context.arc(x, y, r, 0, Math.PI * 2);
         }
         for (let tick = 0; tick < 48; tick++) {
-            const angle = tick * Math.PI / 24;
+            const angle = (tick * Math.PI) / 24;
             const cos = Math.cos(angle);
             const sin = Math.sin(angle);
             const inner = radius - (tick % 4 ? 3 : 8);
@@ -720,6 +892,7 @@ export function initAtlas() {
         height = map.clientHeight;
         for (const node of nodes.values()) {
             node.radius = node.dot.offsetWidth / 2;
+            node.targetRadius = node.button.offsetWidth / 2;
             if (node.caption) {
                 node.captionSize = {
                     width: node.caption.offsetWidth,
@@ -747,9 +920,10 @@ export function initAtlas() {
 
     function reveal(node) {
         const point = toScreen(node);
-        const margin = node.radius + 3;
+        const margin = Math.max(18, node.targetRadius + 4);
         const x = clamp(point.x, margin, width - margin);
-        const y = clamp(point.y, margin, height - margin);
+        const yMargin = Math.max(35, margin);
+        const y = clamp(point.y, yMargin, height - yMargin);
         if (point.x !== x || point.y !== y)
             setCenter(
                 view.x + (point.x - x) / view.zoom,
@@ -825,6 +999,7 @@ export function initAtlas() {
         physics.reset();
         search.value = "";
         categories.clear();
+        clearSkill();
         filterNodes();
         select(home);
         frameNodes();
@@ -944,11 +1119,12 @@ export function initAtlas() {
         view.y = home.filtered ? (top + bottom) / 2 : home.y;
         const spanX = 2 * Math.max(view.x - left, right - view.x, 1);
         const spanY = 2 * Math.max(view.y - top, bottom - view.y, 1);
-        const padding = clamp(Math.min(width, height) * 0.03, 16, 24);
+        const horizontalPadding = 29;
+        const verticalPadding = 42;
         view.zoom = clamp(
             Math.min(
-                (width - padding * 2) / spanX,
-                (height - padding * 2) / spanY,
+                (width - horizontalPadding * 2) / spanX,
+                (height - verticalPadding * 2) / spanY,
             ),
             minZoom,
             maxZoom,
@@ -962,6 +1138,24 @@ export function initAtlas() {
         finishReveal();
         frameNodes();
         movement.textContent = "Graph fitted to view.";
+    }
+
+    function onPhysicsTick() {
+        if (autoFit) {
+            const xLimit = width / 2 - 18;
+            const yLimit = height / 2 - 33;
+            for (const node of entries) {
+                if (node.filtered) continue;
+                if (
+                    Math.abs(node.x - view.x) * view.zoom > xLimit ||
+                    Math.abs(node.y - view.y) * view.zoom > yLimit
+                ) {
+                    frameNodes();
+                    break;
+                }
+            }
+        }
+        scheduleDraw();
     }
 
     function replay() {
@@ -1022,13 +1216,15 @@ export function initAtlas() {
         for (const node of nodes.values()) {
             node.filtered = Boolean(query);
             if (node.project) {
-                node.filtered = !node.searchText.includes(query) ||
+                node.filtered =
+                    !node.searchText.includes(query) ||
                     (categories.size > 0 && !categories.has(node.category));
                 if (!node.filtered) count++;
             }
             node.button.toggleAttribute("data-filtered", node.filtered);
         }
         updateCounts(count);
+        updateSkillSummary();
         setHover();
         updatePreview();
         matches.hidden = !query;
@@ -1042,7 +1238,9 @@ export function initAtlas() {
 
     function updateCounts(projectCount) {
         const nodeCount = projectCount + Number(!home.filtered);
-        const edgeCount = edges.filter(({source, target}) => !source.filtered && !target.filtered).length;
+        const edgeCount = edges.filter(
+            ({source, target}) => !source.filtered && !target.filtered,
+        ).length;
         hudCounts.textContent = `Nodes ${nodeCount} · Links ${edgeCount}`;
     }
 
@@ -1061,13 +1259,30 @@ export function initAtlas() {
     function setHover(node) {
         if (hovered === node) return;
         hovered = node;
-        for (const entry of nodes.values()) {
-            const related =
-                !node || entry === node || node.neighbors.has(entry);
-            entry.button.toggleAttribute("data-muted", !related);
-        }
+        updateHighlights();
         updatePreview();
         scheduleDraw();
+    }
+
+    function updateHighlights() {
+        for (const entry of entries) {
+            const matched = highlightedSkill?.nodes.has(entry) || false;
+            const related =
+                !hovered || entry === hovered || hovered.neighbors.has(entry);
+            entry.button.toggleAttribute("data-highlighted", matched);
+            entry.button.toggleAttribute(
+                "data-muted",
+                highlightedSkill ? !matched : !related,
+            );
+        }
+    }
+
+    function updateSkillSummary() {
+        skillStatus.hidden = !pinnedSkill;
+        if (!pinnedSkill) return;
+        let count = 0;
+        for (const node of pinnedSkill.nodes) if (!node.filtered) count++;
+        skillSummary.textContent = `${pinnedSkill.label} · ${count} visible ${count === 1 ? "project" : "projects"}`;
     }
 
     function measurePreview() {
@@ -1077,13 +1292,34 @@ export function initAtlas() {
 
     function positionPreview() {
         if (!previewNode) return;
-        const {screen, previewWidth, previewHeight, radius} = previewNode;
+        const {screen, previewWidth, previewHeight, targetRadius} = previewNode;
         const inset = 12;
-        const gap = Math.max(radius + 9, 20);
+        const gap = targetRadius + 5;
         const right = screen.x + gap;
         const left = screen.x - gap - previewWidth;
-        const x = clamp(right + previewWidth <= width - inset ? right : left, inset, width - previewWidth - inset);
-        const y = clamp(screen.y - previewHeight / 2, 36, height - previewHeight - 36);
+        const maxX = width - previewWidth - inset;
+        const maxY = height - previewHeight - 36;
+        const below = screen.y + gap;
+        const above = screen.y - gap - previewHeight;
+        const beside = right <= maxX || left >= inset;
+        const x = clamp(
+            beside
+                ? right <= maxX
+                    ? right
+                    : left
+                : screen.x - previewWidth / 2,
+            inset,
+            maxX,
+        );
+        const y = clamp(
+            beside
+                ? screen.y - previewHeight / 2
+                : below <= maxY
+                  ? below
+                  : above,
+            36,
+            maxY,
+        );
         preview.style.translate = `${Math.round(x)}px ${Math.round(y)}px`;
     }
 
@@ -1094,16 +1330,18 @@ export function initAtlas() {
         preview.hidden = !node;
         if (node) {
             // Place the action immediately after its trigger in sequential focus order.
-            node.button.after(preview);
+            node.caption.after(preview);
             node.button.setAttribute("aria-details", preview.id);
             preview.dataset.color = node.color;
             previewTitle.textContent = node.label;
             previewLine.textContent = node.project.line;
-            previewTags.replaceChildren(...node.project.tags.map((tag) => {
-                const item = document.createElement("li");
-                item.textContent = tag;
-                return item;
-            }));
+            previewTags.replaceChildren(
+                ...node.project.tags.map((tag) => {
+                    const item = document.createElement("li");
+                    item.textContent = tag;
+                    return item;
+                }),
+            );
             previewAction.dataset.project = node.id;
             measurePreview();
             positionPreview();
@@ -1112,7 +1350,8 @@ export function initAtlas() {
     }
 
     function updatePreview() {
-        if (previewNode && document.activeElement?.closest("#drawer[open]")) return;
+        if (previewNode && document.activeElement?.closest("#drawer[open]"))
+            return;
         const focused = focusedNode();
         const candidate = focused || hovered;
         if (candidate !== previewCandidate) {
@@ -1120,19 +1359,29 @@ export function initAtlas() {
             dismissedPreview = undefined;
             previewCandidate = candidate;
         }
-        const node = candidate?.project && !candidate.filtered && candidate !== dismissedPreview
-            ? candidate : undefined;
+        const node =
+            candidate?.project &&
+            !candidate.filtered &&
+            candidate !== dismissedPreview
+                ? candidate
+                : undefined;
         clearTimeout(previewTimer);
         if (node === previewNode) return;
-        if ((node && focused === node) || previewNode?.filtered) showPreview(node);
-        else previewTimer = setTimeout(() => showPreview(node), node ? 180 : 230);
+        if ((node && focused === node) || previewNode?.filtered)
+            showPreview(node);
+        else
+            previewTimer = setTimeout(
+                () => showPreview(node),
+                node ? 180 : 230,
+            );
     }
 
     function dismissPreview(event) {
         if (event.key !== "Escape" || !previewNode) return false;
         clearTimeout(previewTimer);
         dismissedPreview = previewNode;
-        if (preview.contains(document.activeElement)) previewNode.button.focus({preventScroll: true});
+        if (preview.contains(document.activeElement))
+            previewNode.button.focus({preventScroll: true});
         showPreview();
         return true;
     }
@@ -1148,12 +1397,16 @@ export function initAtlas() {
         setHover(
             gesture?.moved
                 ? undefined
-                : preview.contains(event.target) ? previewNode
-                : nodes.get(event.target.closest(".atlas-node")?.dataset.node),
+                : preview.contains(event.target)
+                  ? previewNode
+                  : nodes.get(
+                        event.target.closest(".atlas-node")?.dataset.node,
+                    ),
         );
     });
     map.addEventListener("pointerleave", () => {
         cursor = undefined;
+        cursorMoved = true;
         physics.setPointer();
         setHover();
         requestDraw();
@@ -1168,7 +1421,8 @@ export function initAtlas() {
     });
     previewAction.addEventListener("click", () => select(previewNode));
     document.addEventListener("keydown", (event) => {
-        if (!event.defaultPrevented && !$("dialog[open]")) dismissPreview(event);
+        if (!event.defaultPrevented && !$("dialog[open]"))
+            dismissPreview(event);
     });
     for (const type of ["pointerup", "pointercancel", "lostpointercapture"]) {
         map.addEventListener(type, endPointer);
@@ -1206,7 +1460,8 @@ export function initAtlas() {
         {passive: false},
     );
     map.addEventListener("dblclick", (event) => {
-        if (!preview.contains(event.target)) zoomBy(event.shiftKey ? 1 / 1.6 : 1.6, localPoint(event));
+        if (!preview.contains(event.target))
+            zoomBy(event.shiftKey ? 1 / 1.6 : 1.6, localPoint(event));
     });
 
     map.addEventListener("keydown", (event) => {

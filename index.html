@@ -4,6 +4,7 @@
         <meta charset="UTF-8" />
         <meta name="viewport" content="width=device-width, initial-scale=1.0" />
         <script>
+            document.documentElement.setAttribute("data-js", "");
             try {
                 const theme = localStorage.getItem("theme");
                 if (theme === "light" || theme === "dark") {
@@ -72,9 +73,10 @@
         <a class="skip" href="#intro-title">Skip to content</a>
         <header class="site-header" id="top">
             <div class="container header-inner">
-                <a class="brand" href="#top" aria-label="Gaurav Patidar, home">
+                <a class="brand" href="#top">
                     <span class="brand-mark" aria-hidden="true">g.</span>
                     <span>thegorav<span class="brand-domain">.xyz</span></span>
+                    <span class="sr-only">, Gaurav Patidar’s home</span>
                 </a>
                 <nav class="site-nav" aria-label="Primary">
                     <a href="#projects">Work</a>
@@ -131,7 +133,10 @@
                             >
                         </div>
                         <div class="hero-meta">
-                            <p class="hero-quote">Code. Learn. Build. Repeat</p>
+                            <p class="hero-quote">
+                                Web apps, browser extensions, and command-line
+                                tools
+                            </p>
                             <a
                                 class="hero-views"
                                 href="https://hits.sh/thegorav.xyz/"
@@ -321,14 +326,46 @@
                             </details>
                         </div>
                     </div>
-                    <div class="atlas-legend" role="group" aria-label="Filter Project Atlas by category" hidden></div>
+                    <div
+                        class="atlas-legend"
+                        role="group"
+                        aria-label="Filter Project Atlas by category"
+                        hidden>
+                        <button type="button" data-color="blue">
+                            Full Stack Apps
+                        </button>
+                        <button type="button" data-color="lime">Tools</button>
+                        <button type="button" data-color="yellow">
+                            Browser Extensions
+                        </button>
+                        <button type="button" data-color="purple">
+                            AI and Data
+                        </button>
+                        <button type="button" data-color="orange">
+                            Gnome Extensions
+                        </button>
+                        <button type="button" data-color="pink">Games</button>
+                        <button type="button" data-color="mint">
+                            VSCode Extensions
+                        </button>
+                        <button type="button" data-color="silver">Notes</button>
+                        <button type="button" data-color="coral">
+                            Group Projects
+                        </button>
+                    </div>
+                    <div class="atlas-skill-status" hidden>
+                        <span></span>
+                        <button type="button" data-clear-skill>
+                            Clear highlight
+                        </button>
+                    </div>
                     <p class="sr-only" id="atlas-keys">
                         Arrow keys pan the graph or move the focused node. Plus
                         and minus zoom. F fits the graph. A plays the reveal.
-                        Escape closes the preview or clears the selection. Slash opens node search.
-                        Press question mark for shortcuts. Activate a project
-                        node to open its details. Use Move to reposition the map
-                        or the selected node with buttons.
+                        Escape closes the preview or clears the selection. Slash
+                        opens node search. Press question mark for shortcuts.
+                        Activate a project node to open its details. Use Move to
+                        reposition the map or the selected node with buttons.
                     </p>
                     <div
                         class="atlas-map"
@@ -339,7 +376,9 @@
                         aria-describedby="atlas-keys"
                         hidden>
                         <canvas aria-hidden="true"></canvas>
-                        <canvas class="atlas-pulses" aria-hidden="true"></canvas>
+                        <canvas
+                            class="atlas-pulses"
+                            aria-hidden="true"></canvas>
                         <div class="atlas-hud" aria-hidden="true">
                             <div class="atlas-hud-top">
                                 <span>Project Atlas // v1</span>
@@ -347,7 +386,9 @@
                             </div>
                             <div class="atlas-hud-bottom">
                                 <div class="atlas-hud-position">
-                                    <span class="atlas-boot" data-atlas-boot></span>
+                                    <span
+                                        class="atlas-boot"
+                                        data-atlas-boot></span>
                                     <span data-atlas-coordinates></span>
                                 </div>
                                 <div class="atlas-hud-state">
@@ -356,11 +397,18 @@
                                 </div>
                             </div>
                         </div>
-                        <div class="atlas-preview" id="atlas-preview" role="group" aria-labelledby="atlas-preview-title" hidden>
+                        <div
+                            class="atlas-preview"
+                            id="atlas-preview"
+                            role="group"
+                            aria-labelledby="atlas-preview-title"
+                            hidden>
                             <strong id="atlas-preview-title"></strong>
                             <p></p>
                             <ul class="tags" aria-label="Technologies"></ul>
-                            <button type="button" aria-haspopup="dialog">[ Open details ]</button>
+                            <button type="button" aria-haspopup="dialog">
+                                [ Open details ]
+                            </button>
                         </div>
                     </div>
                     <div class="atlas-footer">
@@ -493,16 +541,17 @@
                             alt="Gaurav Patidar" />
                     </figure>
                     <div class="about-copy">
-                        <h3>From interface to API.</h3>
+                        <h3>I build tools for tasks I run into.</h3>
                         <p>
                             I’m a B.Tech Computer Science student at IIT (ISM)
-                            Dhanbad. I work across the stack, from shaping a
-                            frontend interaction to designing the API behind it.
+                            Dhanbad. I built Graph Visualizer to explore how
+                            algorithms traverse a graph one step at a time.
                         </p>
                         <p>
-                            I’m usually tinkering with Linux, contributing to
-                            open source, or building a small utility to cut a
-                            repetitive step out of my workflow.
+                            I also build tools for recurring chores, like a
+                            OneDrive downloader that keeps the folder structure
+                            intact and a browser extension that keeps YouTube at
+                            the highest available video quality.
                         </p>
                     </div>
                     <aside class="stats" aria-label="GitHub statistics">
@@ -669,6 +718,13 @@
                             <li>Neovim</li>
                         </ul>
                     </section>
+                </div>
+                <div class="toolbox-atlas-status" hidden>
+                    <span role="status"></span>
+                    <a href="#atlas-title">View in Project Atlas</a>
+                    <button type="button" data-clear-skill>
+                        Clear highlight
+                    </button>
                 </div>
             </section>
 

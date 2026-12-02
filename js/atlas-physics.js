@@ -32,7 +32,8 @@ export function createAtlasPhysics(nodes, edges, onTick, repulsion) {
             const dy = node.y - pointer.y;
             const distance = Math.hypot(dx, dy);
             if (!distance || distance >= pointer.radius) continue;
-            const strength = alpha * 50 * (1 - distance / pointer.radius) / distance;
+            const strength =
+                (alpha * 50 * (1 - distance / pointer.radius)) / distance;
             node.vx += dx * strength;
             node.vy += dy * strength;
         }
@@ -75,7 +76,12 @@ export function createAtlasPhysics(nodes, edges, onTick, repulsion) {
         pointer = next;
         if (!active || !pointer || held) return;
         for (const node of nodes.values()) {
-            if (!node.filtered && node.fx == null && Math.hypot(node.x - pointer.x, node.y - pointer.y) < pointer.radius) {
+            if (
+                !node.filtered &&
+                node.fx == null &&
+                Math.hypot(node.x - pointer.x, node.y - pointer.y) <
+                    pointer.radius
+            ) {
                 heat(0.075);
                 break;
             }
