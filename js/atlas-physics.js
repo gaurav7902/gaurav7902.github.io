@@ -6,66 +6,62 @@ import {
     forceX,
     forceY,
 } from "./vendor/d3-force.js";
+import {createEdgeRepulsion} from "./atlas-edge-force.js";
 
-// Use Graph Visualizer's tuned forces with category-based positions and link lengths.
+// Graph Visualizer's spring and damping settings with longer links for Atlas.
 const forces = {
     centerForce: 8,
-    repelForce: 100,
     linkForce: 30,
+    linkDistance: 400,
     velocityDecay: 0.4,
 };
 
-export function createAtlasPhysics(nodes, constrain, onTick) {
-    const bodies = new Map(
-        [...nodes.values()].map((node) => [node, {node, x: 0, y: 0}]),
-    );
-    const links = [...bodies.values()]
-        .filter(({node}) => node.parent)
-        .map((body) => ({source: bodies.get(body.node.parent), target: body}));
-    const springs = forceLink(links);
-    const repulsion = forceManyBody();
-    const gravityX = forceX();
-    const gravityY = forceY();
-    const collisions = forceCollide().strength(0.8).iterations(2);
-    const simulation = forceSimulation([...bodies.values()])
+export function createAtlasPhysics(nodes, edges, onTick, repulsion) {
+    const nodeCharge = (node) =>
+        -repulsion.node * Math.sqrt(1 + node.neighbors.size * 0.5);
+    const nodeRepulsion = forceManyBody().strength(nodeCharge);
+    const edgeRepulsion = createEdgeRepulsion(edges, repulsion.edge);
+    const simulation = forceSimulation([...nodes.values()])
         .stop()
-        .force("link", springs)
-        .force("charge", repulsion)
-        .force("x", gravityX)
-        .force("y", gravityY)
-        .force("collide", collisions)
-        .on("tick", tick);
+        .force(
+            "link",
+            forceLink(edges)
+                .distance(forces.linkDistance)
+                .strength(forces.linkForce / 100),
+        )
+        .force("charge", nodeRepulsion)
+        .force("x", forceX(0).strength(forces.centerForce / 100))
+        .force("y", forceY(0).strength(forces.centerForce / 100))
+        .force("edge-repulsion", edgeRepulsion)
+        .force(
+            "collide",
+            forceCollide()
+                .radius(
+                    (node) =>
+                        11 + Math.min(12, Math.sqrt(node.neighbors.size) * 3),
+                )
+                .strength(0.8),
+        )
+        .velocityDecay(forces.velocityDecay)
+        .on("tick", onTick);
 
-    let width = 1;
-    let height = 1;
+    const initialPositions = [...nodes.values()].map((node) => ({
+        node,
+        x: node.x,
+        y: node.y,
+    }));
+
     let active = false;
     let held;
 
-    function tick() {
-        for (const body of bodies.values()) {
-            const {node} = body;
-            constrain(node, body.x / width, body.y / height);
-            if (node.x !== body.x / width) {
-                body.x = node.x * width;
-                body.vx = 0;
-            }
-            if (node.y !== body.y / height) {
-                body.y = node.y * height;
-                body.vy = 0;
-            }
-        }
-        onTick();
-    }
-
-    function sync(node) {
-        const body = bodies.get(node);
-        body.x = node.x * width;
-        body.y = node.y * height;
-        body.vx = 0;
-        body.vy = 0;
+    function move(node, x, y) {
+        node.x = x;
+        node.y = y;
+        node.vx = 0;
+        node.vy = 0;
         if (node === held) {
-            body.fx = body.x;
-            body.fy = body.y;
+            node.fx = x;
+            node.fy = y;
         }
     }
 
@@ -74,43 +70,19 @@ export function createAtlasPhysics(nodes, constrain, onTick) {
         if (active) simulation.restart();
     }
 
-    function configure(size) {
-        const dimensionsChanged =
-            width !== size.width || height !== size.height;
-        width = Math.max(1, size.width);
-        height = Math.max(1, size.height);
-        if (dimensionsChanged) {
-            for (const node of nodes.values()) sync(node);
-        }
+    function setRepulsion(next) {
+        if (repulsion.node === next.node && repulsion.edge === next.edge)
+            return;
+        repulsion = next;
+        nodeRepulsion.strength(nodeCharge);
+        edgeRepulsion.setStrength(next.edge);
+        heat(0.4);
+    }
 
-        springs
-            .distance(({source, target}) =>
-                Math.hypot(
-                    (source.node.anchor.x - target.node.anchor.x) * width,
-                    (source.node.anchor.y - target.node.anchor.y) * height,
-                ),
-            )
-            .strength(forces.linkForce / 100);
-        repulsion.strength(({node}) => {
-            const degree = node.children.length + Number(Boolean(node.parent));
-            return -forces.repelForce * Math.sqrt(1 + degree * 0.5);
-        });
-        gravityX
-            .x(({node}) => node.anchor.x * width)
-            .strength(forces.centerForce / 100);
-        gravityY
-            .y(({node}) => node.anchor.y * height)
-            .strength(forces.centerForce / 100);
-        collisions.radius(({node}) =>
-            Math.max(
-                node.radius + 7,
-                node.kind === "category" && width >= 650
-                    ? node.captionPadding.x * 0.75
-                    : 0,
-            ),
-        );
-        simulation.velocityDecay(forces.velocityDecay);
-        heat(dimensionsChanged ? 0.18 : 0.5);
+    function reset() {
+        release();
+        simulation.alpha(0).stop();
+        for (const {node, x, y} of initialPositions) move(node, x, y);
     }
 
     function run(enabled) {
@@ -123,19 +95,20 @@ export function createAtlasPhysics(nodes, constrain, onTick) {
 
     function pin(node) {
         held = node;
-        sync(node);
+        node.fx = node.x;
+        node.fy = node.y;
         simulation.alphaTarget(0.25);
         heat(0.25);
     }
 
     function release() {
         if (!held) return;
-        const body = bodies.get(held);
-        body.fx = null;
-        body.fy = null;
+        held.fx = null;
+        held.fy = null;
         held = undefined;
         simulation.alphaTarget(0);
     }
 
-    return {configure, heat, pin, release, run, sync};
+    reset();
+    return {heat, move, pin, release, reset, run, setRepulsion};
 }

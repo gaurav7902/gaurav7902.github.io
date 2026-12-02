@@ -22,14 +22,15 @@ data/projects.js      projects + group projects (edit this to add a project)
 data/github.json      GitHub snapshot, refreshed weekly by a workflow
 js/main.js            entry point
 js/ui.js              theme, email copy, and toast
-js/hero.js            hero IST clock
-js/atlas.js           interactive project and technology map
-js/atlas-physics.js   D3 force simulation and drag constraints
+js/hero.js            hero page-view badge
+js/atlas.js           interactive project network
+js/atlas-physics.js   D3 simulation and adjustable repulsion
+js/atlas-edge-force.js  keeps unrelated edges apart
 js/projects.js        project cards and filter chips
 js/contributions.js   reads contributions.md
 js/github.js          shared live GitHub store (snapshot first, then the API)
 js/heatmap.js         contribution calendar and repository-activity fallback
-js/drawer.js          project detail drawer, deep links, and card navigation
+js/drawer.js          project details popup, deep links, and card navigation
 js/palette.js         Ctrl/Cmd+K command palette
 scripts/sync-github.mjs
 .github/workflows/sync-github.yml
@@ -40,6 +41,9 @@ scripts/sync-github.mjs
 - **Add a project:** add an object to `PROJECTS` in `data/projects.js`
   (the fields are documented at the top). Set `featured: true` to show it in
   the default view and `homepage` for a live-demo button.
+- **Link related projects:** add a pair of repository names to
+  `ATLAS_LINKS` in `data/projects.js`. Use `home` as an endpoint to link the
+  Atlas logo.
 - **View counts:** the heading uses a Hits.sh badge for today's and total page
   views. It loads on the published portfolio and skips local previews.
 - **Add a contribution:** add a `- <url>` line under a heading in

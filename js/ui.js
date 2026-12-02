@@ -58,7 +58,13 @@ function initBackdropDismiss() {
             startedOutside = outside(event);
         });
         dialog.addEventListener("pointerup", (event) => {
-            if (startedOutside && outside(event)) dialog.close();
+            if (
+                startedOutside &&
+                outside(event) &&
+                dialog.dispatchEvent(new Event("cancel", {cancelable: true}))
+            ) {
+                dialog.close();
+            }
             startedOutside = false;
         });
     }

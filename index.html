@@ -131,12 +131,7 @@
                             >
                         </div>
                         <div class="hero-meta">
-                            <p class="hero-location">
-                                Dhanbad, India
-                                <span id="local-time" hidden
-                                    ><strong></strong> IST</span
-                                >
-                            </p>
+                            <p class="hero-quote">Code. Learn. Build. Repeat</p>
                             <a
                                 class="hero-views"
                                 href="https://hits.sh/thegorav.xyz/"
@@ -160,12 +155,6 @@
                             <span class="atlas-mark" aria-hidden="true">✳</span>
                             Project Atlas
                         </h2>
-                        <label class="atlas-category-picker" hidden>
-                            <span class="sr-only">Project category</span>
-                            <select id="atlas-category">
-                                <option value="">All categories</option>
-                            </select>
-                        </label>
                         <div
                             class="atlas-controls"
                             role="group"
@@ -192,6 +181,41 @@
                             <details class="atlas-settings" hidden>
                                 <summary>Settings</summary>
                                 <div class="atlas-settings-grid">
+                                    <fieldset>
+                                        <legend>Physics</legend>
+                                        <label for="atlas-node-repulsion">
+                                            Node repulsion
+                                            <output
+                                                id="atlas-node-repulsion-value"
+                                                for="atlas-node-repulsion"
+                                                aria-hidden="true"
+                                                >180</output
+                                            >
+                                        </label>
+                                        <input
+                                            id="atlas-node-repulsion"
+                                            type="range"
+                                            min="0"
+                                            max="400"
+                                            value="180"
+                                            step="10" />
+                                        <label for="atlas-edge-repulsion">
+                                            Edge repulsion
+                                            <output
+                                                id="atlas-edge-repulsion-value"
+                                                for="atlas-edge-repulsion"
+                                                aria-hidden="true"
+                                                >60</output
+                                            >
+                                        </label>
+                                        <input
+                                            id="atlas-edge-repulsion"
+                                            type="range"
+                                            min="0"
+                                            max="150"
+                                            value="60"
+                                            step="5" />
+                                    </fieldset>
                                     <fieldset>
                                         <legend>Display</legend>
                                         <label for="atlas-search"
@@ -261,7 +285,7 @@
                                             Fit graph
                                         </button>
                                         <button type="button" data-replay>
-                                            Replay reveal
+                                            Play reveal
                                         </button>
                                         <button
                                             type="button"
@@ -277,7 +301,7 @@
                                             <dt>
                                                 <kbd>A</kbd> or <kbd>Space</kbd>
                                             </dt>
-                                            <dd>Replay reveal</dd>
+                                            <dd>Play reveal</dd>
                                             <dt><kbd>+</kbd> / <kbd>−</kbd></dt>
                                             <dd>Zoom</dd>
                                             <dt><kbd>← ↑ ↓ →</kbd></dt>
@@ -299,10 +323,11 @@
                     </div>
                     <p class="sr-only" id="atlas-keys">
                         Arrow keys pan the graph or move the focused node. Plus
-                        and minus zoom. F fits the graph. A replays the reveal.
+                        and minus zoom. F fits the graph. A plays the reveal.
                         Escape clears the selection. Slash opens node search.
-                        Press question mark for shortcuts. Use Move to
-                        reposition the map or the selected node with buttons.
+                        Press question mark for shortcuts. Activate a project
+                        node to open its details. Use Move to reposition the map
+                        or the selected node with buttons.
                     </p>
                     <div
                         class="atlas-map"
@@ -317,58 +342,53 @@
                     <div class="atlas-footer">
                         <div class="atlas-readout" role="status" hidden>
                             <strong id="atlas-selection"
-                                >Explore by category</strong
+                                >Explore the network</strong
                             >
                             <p id="atlas-hint">
-                                Choose a category or select a node to explore.
+                                Select a node to open its details.
                             </p>
                         </div>
-                        <div class="atlas-actions" hidden>
-                            <button class="atlas-details" type="button" hidden>
-                                View project
-                            </button>
-                            <details class="atlas-move">
-                                <summary>Move</summary>
-                                <div class="atlas-move-panel">
-                                    <label for="atlas-move-target">Move</label>
-                                    <select id="atlas-move-target">
-                                        <option value="map">Map</option>
-                                        <option value="node">
-                                            Selected node
-                                        </option>
-                                    </select>
-                                    <div
-                                        class="atlas-directions"
-                                        role="group"
-                                        aria-label="Move direction">
-                                        <button
-                                            type="button"
-                                            data-direction="ArrowLeft"
-                                            aria-label="Move left">
-                                            ←
-                                        </button>
-                                        <button
-                                            type="button"
-                                            data-direction="ArrowUp"
-                                            aria-label="Move up">
-                                            ↑
-                                        </button>
-                                        <button
-                                            type="button"
-                                            data-direction="ArrowDown"
-                                            aria-label="Move down">
-                                            ↓
-                                        </button>
-                                        <button
-                                            type="button"
-                                            data-direction="ArrowRight"
-                                            aria-label="Move right">
-                                            →
-                                        </button>
-                                    </div>
+                        <details class="atlas-move" hidden>
+                            <summary>Move</summary>
+                            <div class="atlas-move-panel">
+                                <label for="atlas-move-target">Move</label>
+                                <select id="atlas-move-target">
+                                    <option value="map">Map</option>
+                                    <option value="node">
+                                        Selected project
+                                    </option>
+                                </select>
+                                <div
+                                    class="atlas-directions"
+                                    role="group"
+                                    aria-label="Move direction">
+                                    <button
+                                        type="button"
+                                        data-direction="ArrowLeft"
+                                        aria-label="Move left">
+                                        ←
+                                    </button>
+                                    <button
+                                        type="button"
+                                        data-direction="ArrowUp"
+                                        aria-label="Move up">
+                                        ↑
+                                    </button>
+                                    <button
+                                        type="button"
+                                        data-direction="ArrowDown"
+                                        aria-label="Move down">
+                                        ↓
+                                    </button>
+                                    <button
+                                        type="button"
+                                        data-direction="ArrowRight"
+                                        aria-label="Move right">
+                                        →
+                                    </button>
                                 </div>
-                            </details>
-                        </div>
+                            </div>
+                        </details>
                         <span
                             class="sr-only"
                             id="atlas-movement"
@@ -383,13 +403,14 @@
                     aria-labelledby="atlas-notes-title">
                     <h2 id="atlas-notes-title">How the graph is made</h2>
                     <p>
-                        Atlas grew out of my
-                        <a href="https://thegorav.xyz/graph-visualizer/"
+                        Atlas uses the D3 Force simulation from my
+                        <a
+                            href="https://thegorav.xyz/graph-visualizer/"
+                            target="_blank"
+                            rel="noopener noreferrer"
                             >Graph Visualizer</a
-                        >. It uses the same D3 Force engine to spring projects
-                        toward their categories, push overlapping nodes apart,
-                        and damp their movement after a drag. The graph reads
-                        from the same project list as the cards below.
+                        >, with longer links to give projects more room. Edges
+                        connect projects with a shared purpose or technology.
                     </p>
                 </section>
             </section>
@@ -634,8 +655,8 @@
                         <div class="contact-email">
                             <a
                                 class="email-link"
-                                href="mailto:patidargaurav4477@gmail.com"
-                                >patidargaurav4477@gmail.com</a
+                                href="mailto:8ylc61228@mozmail.com"
+                                >8ylc61228@mozmail.com</a
                             >
                             <button
                                 class="copy-email"
@@ -724,7 +745,8 @@
             id="drawer"
             class="drawer"
             closedby="any"
-            aria-labelledby="drawer-title">
+            aria-labelledby="drawer-title"
+            aria-describedby="drawer-description">
             <div class="dialog-top">
                 <span>Project details</span>
                 <form method="dialog">
@@ -738,8 +760,13 @@
             </div>
             <div class="drawer-content"></div>
             <nav class="drawer-nav" aria-label="Browse project details">
-                <button type="button" data-prev>Previous project</button>
-                <button type="button" data-next>Next project</button>
+                <button type="button" data-prev aria-label="Previous project">
+                    <span aria-hidden="true">←</span> Previous
+                </button>
+                <span class="drawer-position" role="status"></span>
+                <button type="button" data-next aria-label="Next project">
+                    Next <span aria-hidden="true">→</span>
+                </button>
             </nav>
         </dialog>
         <div id="toast" role="status"></div>
