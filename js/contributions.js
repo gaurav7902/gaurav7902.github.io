@@ -62,12 +62,11 @@ export async function initContributions() {
         COLORS[categories.indexOf(category) % COLORS.length];
 
     $("#contrib-count").textContent = items.length;
-    $("#hero-contrib")?.replaceChildren(document.createTextNode(items.length));
     grid.innerHTML = items
         .map(
             (
                 c,
-            ) => `<a class="card contrib fx" href="${esc(c.url)}" target="_blank" rel="noopener noreferrer" data-cat="${esc(c.category)}">
+            ) => `<a class="contrib" href="${esc(c.url)}" target="_blank" rel="noopener noreferrer" data-cat="${esc(c.category)}">
                 <span><strong>${esc(c.repo)}</strong><small>${esc(c.owner)} · ${esc(c.label)}</small></span>
                 <em class="badge" style="--c: var(--${colorOf(c.category)})">${esc(c.category)}</em>
             </a>`,

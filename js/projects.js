@@ -2,36 +2,43 @@ import {$, $$, esc, repoUrl} from "./utils.js";
 import {setupFilter} from "./filter.js";
 import {PROJECTS, GROUP_PROJECTS} from "../data/projects.js";
 
-const iconLink = (href, label, icon) =>
-    `<a href="${esc(href)}" target="_blank" rel="noopener noreferrer" aria-label="${esc(label)}"><i class="${icon}"></i></a>`;
+const previews = {
+    "BuyNest-Ecom-Website": {
+        kind: "commerce",
+        art: '<div class="preview-window"><i></i><div class="commerce-items"><b></b><b></b><b></b></div><em></em></div><div class="preview-receipt"><i></i><i></i><i></i></div>',
+    },
+    "learning-management-sys": {
+        kind: "learning",
+        art: '<div class="preview-window"><div class="preview-video"><b></b></div><i></i><em></em></div><div class="preview-playlist"><i></i><i></i><i></i></div>',
+    },
+    "graph-visualizer": {
+        kind: "graph",
+        art: '<div class="preview-network"><i></i><i></i><i></i><i></i><b></b><b></b><b></b><b></b><b></b></div>',
+    },
+};
 
-function card(project, index) {
-    const number = String(index + 1).padStart(2, "0");
-    const links =
-        (project.homepage
-            ? iconLink(
-                  project.homepage,
-                  `${project.t} live demo`,
-                  "fas fa-arrow-up-right-from-square",
-              )
-            : "") +
-        iconLink(repoUrl(project), `${project.t} repository`, "fab fa-github");
-    const filters = [
-        project.category && `data-category="${esc(project.category)}"`,
-        project.featured && "data-featured",
-    ]
-        .filter(Boolean)
-        .join(" ");
+export function projectArt(project) {
+    const preview = previews[project.r];
+    if (!preview) return "";
+    return `<div class="project-art" data-preview="${preview.kind}" aria-hidden="true">${preview.art}</div>`;
+}
 
-    return `<article class="card project fx" data-repo="${esc(project.r)}" ${filters}>
-        <button class="card-hit" type="button" data-project="${esc(project.r)}" aria-label="Open details: ${esc(project.t)}"></button>
-        <div class="project-art" style="--c: var(--${project.c})">
-            <span>${number} / ${esc(project.k)}</span><i class="fas ${project.icon}" aria-hidden="true"></i><b>${esc(project.line)}</b>
-        </div>
+function card(project) {
+    const category = project.category || project.k;
+    const demo = project.homepage
+        ? `<a href="${esc(project.homepage)}" target="_blank" rel="noopener noreferrer" aria-label="Demo for ${esc(project.t)}">Demo</a>`
+        : "";
+    return `<article class="project" data-repo="${esc(project.r)}" data-category="${esc(category)}" ${project.featured ? "data-featured" : ""} style="--project-color: var(--${project.c})">
+        ${projectArt(project)}
         <div class="project-body">
-            <div class="row"><h3>${esc(project.t)}</h3><div class="links">${links}</div></div>
-            <p>${esc(project.d)}</p>
-            <div class="tags">${project.tags.map((t) => `<span>${esc(t)}</span>`).join("")}</div>
+            <p class="project-category">${esc(category)}</p>
+            <h3><button class="card-hit" type="button" data-project="${esc(project.r)}">${esc(project.t)}</button></h3>
+            <p class="project-description">${esc(project.d)}</p>
+            <ul class="tags">${project.tags.map((tag) => `<li>${esc(tag)}</li>`).join("")}</ul>
+            <div class="project-links">
+                ${demo}
+                <a href="${esc(repoUrl(project))}" target="_blank" rel="noopener noreferrer" aria-label="Source for ${esc(project.t)}">Source</a>
+            </div>
         </div>
     </article>`;
 }
@@ -51,7 +58,6 @@ export function initProjects() {
         lead: ["Featured"],
         initial: "Featured",
         onCount: (shown, total) =>
-            ($("#project-count").textContent =
-                `Showing ${shown} of ${total} projects`),
+            ($("#project-count").textContent = `${shown} of ${total} projects`),
     });
 }

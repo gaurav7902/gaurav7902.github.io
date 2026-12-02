@@ -1,34 +1,23 @@
 <!doctype html>
-<html lang="en">
+<html lang="en" data-theme="dark">
     <head>
         <meta charset="UTF-8" />
         <meta name="viewport" content="width=device-width, initial-scale=1.0" />
         <script>
-            (function () {
-                var d = document.documentElement;
-                var theme = "light";
-                try {
-                    theme =
-                        localStorage.getItem("theme") ||
-                        (matchMedia("(prefers-color-scheme: dark)").matches
-                            ? "dark"
-                            : "light");
-                } catch (e) {}
-                d.dataset.theme = theme;
-                d.classList.add("js");
-                // if the app never starts (e.g. opened via file://), show the static page
-                setTimeout(function () {
-                    if (!window.__app) d.classList.remove("js");
-                }, 4000);
-            })();
+            try {
+                const theme = localStorage.getItem("theme");
+                if (theme === "light" || theme === "dark") {
+                    document.documentElement.dataset.theme = theme;
+                }
+            } catch {}
         </script>
         <title>Gaurav Patidar / Full-stack developer</title>
         <meta
             name="description"
             content="Portfolio of Gaurav Patidar, a full-stack developer and open source contributor studying Computer Science at IIT ISM Dhanbad." />
         <meta name="author" content="Gaurav Patidar" />
-        <meta name="theme-color" content="#f3f5f1" />
-        <meta name="color-scheme" content="light dark" />
+        <meta name="theme-color" content="#101410" />
+        <meta name="color-scheme" content="dark light" />
         <link rel="canonical" href="https://thegorav.xyz/" />
         <meta property="og:type" content="website" />
         <meta property="og:site_name" content="Gaurav Patidar" />
@@ -71,229 +60,423 @@
             }
         </script>
         <link rel="icon" type="image/png" href="favicon.png" />
-        <link rel="preconnect" href="https://fonts.googleapis.com" />
-        <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
         <link
-            rel="preconnect"
-            href="https://cdnjs.cloudflare.com"
+            rel="preload"
+            href="assets/fonts/red-hat-display-black.otf"
+            as="font"
+            type="font/otf"
             crossorigin />
-        <link
-            href="https://fonts.googleapis.com/css2?family=DM+Mono:wght@400;500&family=Manrope:wght@500;600;700;800&family=Space+Grotesk:wght@500;600;700&display=swap"
-            rel="stylesheet" />
-        <link
-            rel="stylesheet"
-            href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/7.3.1/css/all.min.css" />
         <link rel="stylesheet" href="styles.css" />
     </head>
     <body>
-        <a class="skip" href="#main">Skip to content</a>
-        <div class="progress" aria-hidden="true"></div>
-        <div class="cursor-glow" aria-hidden="true"></div>
-
-        <a class="brand-mark" href="#top" aria-label="Gaurav Patidar home"
-            >GP</a
-        >
-        <nav class="dock" aria-label="Primary navigation">
-            <div class="dock-items">
-                <a
-                    class="dock-item"
-                    href="#top"
-                    aria-label="Home"
-                    data-tooltip="Home"
-                    ><i class="fas fa-house"></i
-                ></a>
-                <a
-                    class="dock-item"
-                    href="#about"
-                    aria-label="About"
-                    data-tooltip="About"
-                    ><i class="fas fa-user"></i
-                ></a>
-                <a
-                    class="dock-item"
-                    href="#projects"
-                    aria-label="Work"
-                    data-tooltip="Work"
-                    ><i class="fas fa-folder-open"></i
-                ></a>
-                <a
-                    class="dock-item"
-                    href="#contributions"
-                    aria-label="Open source"
-                    data-tooltip="Open source"
-                    ><i class="fas fa-code-pull-request"></i
-                ></a>
-                <a
-                    class="dock-item"
-                    href="#skills"
-                    aria-label="Skills"
-                    data-tooltip="Skills"
-                    ><i class="fas fa-toolbox"></i
-                ></a>
-                <a
-                    class="dock-item"
-                    href="#contact"
-                    aria-label="Contact"
-                    data-tooltip="Contact"
-                    ><i class="fas fa-envelope"></i
-                ></a>
-                <span class="dock-divider" aria-hidden="true"></span>
-                <button
-                    class="dock-item"
-                    type="button"
-                    aria-label="Open command palette"
-                    data-tooltip="Command palette · Ctrl K"
-                    data-open-palette>
-                    <i class="fas fa-magnifying-glass"></i>
-                </button>
-                <button
-                    class="dock-item theme-toggle"
-                    type="button"
-                    aria-label="Dark mode"
-                    data-tooltip="Toggle theme"
-                    aria-pressed="false">
-                    <i class="fas fa-moon"></i><i class="fas fa-sun"></i>
-                </button>
-                <a
-                    class="dock-item"
-                    href="https://github.com/gaurav7902"
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    aria-label="Gaurav's GitHub"
-                    data-tooltip="GitHub"
-                    ><i class="fab fa-github"></i
-                ></a>
+        <a class="skip" href="#intro-title">Skip to content</a>
+        <header class="site-header" id="top">
+            <div class="container header-inner">
+                <a class="brand" href="#top" aria-label="Gaurav Patidar, home">
+                    <span class="brand-mark" aria-hidden="true">g.</span>
+                    <span>thegorav<span class="brand-domain">.xyz</span></span>
+                </a>
+                <nav class="site-nav" aria-label="Primary">
+                    <a href="#projects">Work</a>
+                    <a href="#about">About</a>
+                    <a href="#contributions">Open source</a>
+                    <a href="#contact">Contact</a>
+                </nav>
+                <div class="header-tools" hidden>
+                    <button
+                        class="command-trigger"
+                        type="button"
+                        data-open-palette
+                        aria-label="Open command palette">
+                        <span class="prompt-glyph" aria-hidden="true">›_</span>
+                        <kbd><span class="kbd-key">Ctrl</span> K</kbd>
+                    </button>
+                    <button
+                        class="theme-toggle"
+                        type="button"
+                        aria-label="Dark theme"
+                        aria-pressed="true">
+                        <span class="theme-icon" aria-hidden="true"></span>
+                    </button>
+                </div>
             </div>
-        </nav>
+        </header>
 
         <main id="main">
-            <section id="top" class="hero container" aria-label="Introduction">
-                <div class="card hero-tile hero-intro fx reveal" style="--i: 0">
-                    <p class="sticker">
-                        <span class="live-dot"></span> Open to interesting
-                        builds
-                    </p>
-                    <h1>Code with <span class="mark">curiosity.</span></h1>
-                    <p class="typed-line" aria-hidden="true">
-                        <span class="prompt">$</span> i am a
-                        <span id="typed">full-stack developer</span
-                        ><span class="caret"></span>
-                    </p>
-                    <p class="sr-only">
-                        Full-stack developer, open source contributor and
-                        computer science student at IIT ISM Dhanbad.
-                    </p>
-                    <p class="hero-lede">
-                        I’m Gaurav, a full-stack developer and computer science
-                        student making useful interfaces, tools, and open source
-                        contributions.
-                    </p>
-                    <div class="hero-actions">
-                        <a class="btn btn-primary" href="#projects"
-                            >Explore my work
-                            <i class="fas fa-arrow-down"></i></a
-                        ><a class="quiet-link" href="#contact"
-                            >Let’s talk <i class="fas fa-arrow-right"></i
-                        ></a>
+            <section class="container hero">
+                <div class="hero-intro">
+                    <div class="hero-identity">
+                        <p class="hero-role">Full-stack developer</p>
+                        <h1 id="intro-title" tabindex="-1">
+                            Gaurav <em>Patidar<span>.</span></em>
+                        </h1>
                     </div>
-                    <p class="hero-foot">
-                        Based in India <i></i> IST / GMT +5:30
-                    </p>
-                </div>
-                <div
-                    class="card hero-tile hero-portrait fx reveal"
-                    data-tilt
-                    style="--i: 1">
-                    <div class="portrait">
-                        <div class="portrait-frame">
-                            <img
-                                src="avatar.png"
-                                width="615"
-                                height="615"
-                                fetchpriority="high"
-                                decoding="async"
-                                alt="Portrait of Gaurav Patidar" />
+                    <div class="hero-summary">
+                        <p class="hero-lede">
+                            I build web apps, open-source tools, and browser
+                            extensions. I study Computer Science at IIT (ISM)
+                            Dhanbad.
+                        </p>
+                        <div class="hero-actions">
+                            <a class="btn btn-primary" href="#projects">
+                                Explore my work <span aria-hidden="true">↓</span>
+                            </a>
+                            <a
+                                class="btn"
+                                href="https://github.com/gaurav7902"
+                                target="_blank"
+                                rel="noopener noreferrer"
+                                >GitHub <span aria-hidden="true">↗</span></a
+                            >
                         </div>
-                        <span class="sticker s1">IIT ISM · B.Tech ’28</span
-                        ><span class="sticker s2">Code / Learn / Build</span>
+                        <div class="hero-meta">
+                            <p class="hero-location">
+                                Dhanbad, India
+                                <span id="local-time" hidden
+                                    ><strong></strong> IST</span
+                                >
+                            </p>
+                            <a
+                                class="hero-views"
+                                href="https://hits.sh/thegorav.xyz/"
+                                target="_blank"
+                                rel="noopener noreferrer"
+                                hidden>
+                                <img
+                                    alt="Portfolio page views today and all time. Open view statistics."
+                                    width="126"
+                                    height="20"
+                                    referrerpolicy="no-referrer"
+                                    data-src="https://hits.sh/thegorav.xyz.svg?view=today-total&amp;label=Page%20views&amp;color=435a32&amp;labelColor=202a1e" />
+                            </a>
+                        </div>
                     </div>
                 </div>
-                <article
-                    class="card hero-tile hero-mini fx reveal"
-                    id="now-building"
-                    style="--i: 2">
-                    <span class="section-label">Now building</span
-                    ><strong>Loading repository</strong
-                    ><small>GitHub snapshot</small>
-                </article>
-                <a
-                    class="card hero-tile hero-mini fx reveal"
-                    href="#contributions"
-                    style="--i: 3"
-                    ><span class="section-label">Open source</span
-                    ><strong id="hero-contrib">13</strong
-                    ><small>public contributions</small
-                    ><span class="hero-bar" aria-hidden="true"
-                        ><i></i><i></i><i></i></span
-                ></a>
-                <article
-                    class="card hero-tile hero-mini fx reveal"
-                    id="hero-stack"
-                    style="--i: 4">
-                    <span class="section-label">Stack</span>
-                    <div class="hero-chips"></div>
-                </article>
-                <article
-                    class="card hero-tile hero-mini fx reveal"
-                    id="local-time"
-                    style="--i: 5">
-                    <span class="section-label">Local time</span
-                    ><strong>--:--:--</strong
-                    ><small>Based in India · IST / GMT +5:30</small>
-                </article>
+
+                <section class="project-atlas" aria-labelledby="atlas-title">
+                    <div class="atlas-header">
+                        <h2 id="atlas-title">
+                            <span class="atlas-mark" aria-hidden="true">✳</span>
+                            Project Atlas
+                        </h2>
+                        <label class="atlas-category-picker" hidden>
+                            <span class="sr-only">Project category</span>
+                            <select id="atlas-category">
+                                <option value="">All categories</option>
+                            </select>
+                        </label>
+                        <div
+                            class="atlas-controls"
+                            role="group"
+                            aria-label="Graph view"
+                            hidden>
+                            <button
+                                type="button"
+                                data-zoom="out"
+                                aria-label="Zoom out">
+                                −
+                            </button>
+                            <button
+                                type="button"
+                                data-zoom="in"
+                                aria-label="Zoom in">
+                                +
+                            </button>
+                            <button
+                                type="button"
+                                data-reset
+                                aria-label="Reset graph view">
+                                ↺
+                            </button>
+                            <details class="atlas-settings" hidden>
+                                <summary>Settings</summary>
+                                <div class="atlas-settings-grid">
+                                    <fieldset>
+                                        <legend>Display</legend>
+                                        <label for="atlas-search"
+                                            >Find a node</label
+                                        >
+                                        <input
+                                            id="atlas-search"
+                                            type="search"
+                                            placeholder="Name or project" />
+                                        <output
+                                            id="atlas-match-count"
+                                            for="atlas-search"
+                                            hidden></output>
+                                        <div class="atlas-checks">
+                                            <label
+                                                ><input
+                                                    type="checkbox"
+                                                    id="atlas-labels"
+                                                    checked />
+                                                Show labels</label
+                                            >
+                                            <label
+                                                ><input
+                                                    type="checkbox"
+                                                    id="atlas-arrows" />
+                                                Show arrows</label
+                                            >
+                                        </div>
+                                        <label for="atlas-node-size"
+                                            >Node size
+                                            <output
+                                                for="atlas-node-size"
+                                                id="atlas-node-size-value"
+                                                >100%</output
+                                            ></label
+                                        >
+                                        <input
+                                            id="atlas-node-size"
+                                            type="range"
+                                            min="70"
+                                            max="150"
+                                            value="100"
+                                            step="5" />
+                                        <label for="atlas-edge-width"
+                                            >Edge width
+                                            <output
+                                                for="atlas-edge-width"
+                                                id="atlas-edge-width-value"
+                                                >100%</output
+                                            ></label
+                                        >
+                                        <input
+                                            id="atlas-edge-width"
+                                            type="range"
+                                            min="50"
+                                            max="250"
+                                            value="100"
+                                            step="10" />
+                                    </fieldset>
+                                    <div class="atlas-settings-actions">
+                                        <button
+                                            type="button"
+                                            data-toggle-physics>
+                                            Pause physics
+                                        </button>
+                                        <button type="button" data-fit>
+                                            Fit graph
+                                        </button>
+                                        <button type="button" data-replay>
+                                            Replay reveal
+                                        </button>
+                                        <button
+                                            type="button"
+                                            data-reset-options>
+                                            Restore defaults
+                                        </button>
+                                    </div>
+                                    <details class="atlas-shortcuts">
+                                        <summary>Keyboard shortcuts</summary>
+                                        <dl>
+                                            <dt><kbd>F</kbd></dt>
+                                            <dd>Fit graph</dd>
+                                            <dt>
+                                                <kbd>A</kbd> or <kbd>Space</kbd>
+                                            </dt>
+                                            <dd>Replay reveal</dd>
+                                            <dt><kbd>+</kbd> / <kbd>−</kbd></dt>
+                                            <dd>Zoom</dd>
+                                            <dt><kbd>← ↑ ↓ →</kbd></dt>
+                                            <dd>
+                                                Pan or move the focused node
+                                            </dd>
+                                            <dt><kbd>/</kbd></dt>
+                                            <dd>Find a node</dd>
+                                            <dt><kbd>Esc</kbd></dt>
+                                            <dd>
+                                                Clear selection or close
+                                                settings
+                                            </dd>
+                                        </dl>
+                                    </details>
+                                </div>
+                            </details>
+                        </div>
+                    </div>
+                    <p class="sr-only" id="atlas-keys">
+                        Arrow keys pan the graph or move the focused node. Plus
+                        and minus zoom. F fits the graph. A replays the reveal.
+                        Escape clears the selection. Slash opens node search.
+                        Press question mark for shortcuts. Use Move to
+                        reposition the map or the selected node with buttons.
+                    </p>
+                    <div
+                        class="atlas-map"
+                        id="atlas-map"
+                        role="group"
+                        tabindex="0"
+                        aria-label="Project graph"
+                        aria-describedby="atlas-keys"
+                        hidden>
+                        <canvas aria-hidden="true"></canvas>
+                    </div>
+                    <div class="atlas-footer">
+                        <div class="atlas-readout" role="status" hidden>
+                            <strong id="atlas-selection"
+                                >Explore by category</strong
+                            >
+                            <p id="atlas-hint">
+                                Choose a category or select a node to explore.
+                            </p>
+                        </div>
+                        <div class="atlas-actions" hidden>
+                            <button class="atlas-details" type="button" hidden>
+                                View project
+                            </button>
+                            <details class="atlas-move">
+                                <summary>Move</summary>
+                                <div class="atlas-move-panel">
+                                    <label for="atlas-move-target">Move</label>
+                                    <select id="atlas-move-target">
+                                        <option value="map">Map</option>
+                                        <option value="node">
+                                            Selected node
+                                        </option>
+                                    </select>
+                                    <div
+                                        class="atlas-directions"
+                                        role="group"
+                                        aria-label="Move direction">
+                                        <button
+                                            type="button"
+                                            data-direction="ArrowLeft"
+                                            aria-label="Move left">
+                                            ←
+                                        </button>
+                                        <button
+                                            type="button"
+                                            data-direction="ArrowUp"
+                                            aria-label="Move up">
+                                            ↑
+                                        </button>
+                                        <button
+                                            type="button"
+                                            data-direction="ArrowDown"
+                                            aria-label="Move down">
+                                            ↓
+                                        </button>
+                                        <button
+                                            type="button"
+                                            data-direction="ArrowRight"
+                                            aria-label="Move right">
+                                            →
+                                        </button>
+                                    </div>
+                                </div>
+                            </details>
+                        </div>
+                        <span
+                            class="sr-only"
+                            id="atlas-movement"
+                            role="status"></span>
+                        <noscript
+                            ><a href="#projects">Browse projects</a></noscript
+                        >
+                    </div>
+                </section>
+                <section
+                    class="atlas-notes"
+                    aria-labelledby="atlas-notes-title">
+                    <h2 id="atlas-notes-title">How the graph is made</h2>
+                    <p>
+                        Atlas grew out of my
+                        <a href="https://thegorav.xyz/graph-visualizer/"
+                            >Graph Visualizer</a
+                        >. It uses the same D3 Force engine to spring projects
+                        toward their categories, push overlapping nodes apart,
+                        and damp their movement after a drag. The graph reads
+                        from the same project list as the cards below.
+                    </p>
+                </section>
             </section>
 
-            <section id="about" class="section container">
-                <div class="about-grid">
-                    <div class="reveal">
-                        <span class="section-label">About</span>
-                        <h2>
-                            Curious by default.<br /><mark
-                                >Practical by design.</mark
-                            >
-                        </h2>
+            <section id="projects" class="container section">
+                <div class="section-head">
+                    <h2>Selected work<span>.</span></h2>
+                    <div class="project-tools">
+                        <p class="count" id="project-count" role="status"></p>
+                        <a
+                            class="text-link"
+                            href="https://github.com/gaurav7902?tab=repositories"
+                            target="_blank"
+                            rel="noopener noreferrer"
+                            >All repositories <span aria-hidden="true">↗</span></a
+                        >
+                    </div>
+                </div>
+                <div
+                    class="filters"
+                    id="project-filters"
+                    role="group"
+                    aria-label="Filter projects by category"></div>
+                <div class="projects-grid" id="projects-grid">
+                    <noscript
+                        ><p>
+                            Browse the full project list on
+                            <a href="https://github.com/gaurav7902">GitHub</a>.
+                        </p></noscript
+                    >
+                </div>
+            </section>
+
+            <section id="group-projects" class="container section">
+                <div class="section-head">
+                    <h2>Built together<span>.</span></h2>
+                </div>
+                <div
+                    class="projects-grid group-grid"
+                    id="group-projects-grid"></div>
+            </section>
+
+            <section id="about" class="container section">
+                <div class="section-head">
+                    <h2>About me<span>.</span></h2>
+                </div>
+                <div class="about-layout">
+                    <figure class="about-photo">
+                        <img
+                            src="avatar.png"
+                            width="615"
+                            height="615"
+                            loading="lazy"
+                            decoding="async"
+                            alt="Gaurav Patidar" />
+                    </figure>
+                    <div class="about-copy">
+                        <h3>From interface to API.</h3>
                         <p>
-                            Hi, I’m Gaurav Patidar, a third-year B.Tech Computer
-                            Science student at <strong>IIT ISM Dhanbad</strong>.
-                            I work across the stack, from shaping a frontend
-                            interaction to designing the API behind it.
+                            I’m a B.Tech Computer Science student at IIT (ISM)
+                            Dhanbad. I work across the stack, from shaping a
+                            frontend interaction to designing the API behind it.
                         </p>
                         <p>
-                            Most days you’ll find me exploring a new tool,
-                            contributing to open source, or making a small
-                            utility that removes one more bit of friction from
-                            my workflow.
+                            I’m usually tinkering with Linux, contributing to
+                            open source, or building a small utility to cut a
+                            repetitive step out of my workflow.
                         </p>
                     </div>
-                    <aside class="card stats reveal" aria-live="polite">
+                    <aside class="stats" aria-label="GitHub statistics">
                         <div class="stats-head">
-                            <span><i class="fab fa-github"></i> GitHub</span>
-                            <span id="gh-status">offline snapshot</span>
+                            <span>GitHub activity</span>
+                            <span id="gh-status">Snapshot</span>
                         </div>
-                        <div class="stat-grid">
+                        <dl class="stat-grid">
                             <div>
-                                <strong data-stat="repos">31</strong
-                                ><span>repos</span>
+                                <dt>Repos</dt>
+                                <dd data-stat="repos">31</dd>
                             </div>
                             <div>
-                                <strong data-stat="followers">4</strong
-                                ><span>followers</span>
+                                <dt>Followers</dt>
+                                <dd data-stat="followers">4</dd>
                             </div>
                             <div>
-                                <strong data-stat="stars">13</strong
-                                ><span>stars</span>
+                                <dt>Stars</dt>
+                                <dd data-stat="stars">13</dd>
                             </div>
-                        </div>
+                        </dl>
                         <div class="recent">
                             <p>Recently pushed</p>
                             <ol id="recent-repos">
@@ -302,104 +485,82 @@
                                         href="https://github.com/gaurav7902?tab=repositories"
                                         target="_blank"
                                         rel="noopener noreferrer"
-                                        >Browse all repositories</a
+                                        >Browse repositories</a
                                     >
                                 </li>
                             </ol>
                         </div>
                     </aside>
                 </div>
+                <section id="experience" class="experience">
+                    <h3>Experience &amp; education</h3>
+                    <ol class="timeline">
+                        <li>
+                            <span class="timeline-year">2025 – present</span>
+                            <div>
+                                <h4>
+                                    Independent developer &amp; open-source
+                                    contributor
+                                </h4>
+                                <p>
+                                    Full-stack applications, Linux utilities,
+                                    and browser extensions.
+                                </p>
+                            </div>
+                        </li>
+                        <li>
+                            <span class="timeline-year">2024 – 2028</span>
+                            <div>
+                                <h4>
+                                    B.Tech in Computer Science &amp; Engineering
+                                </h4>
+                                <p>IIT (ISM) Dhanbad</p>
+                            </div>
+                        </li>
+                    </ol>
+                </section>
             </section>
 
-            <section id="projects" class="section container">
-                <div class="section-head reveal">
-                    <span class="section-label">Selected work</span>
-                    <h2>Things I built<br /><mark>to learn faster.</mark></h2>
-                </div>
-                <div
-                    class="filters"
-                    id="project-filters"
-                    role="group"
-                    aria-label="Filter projects by tag"></div>
-                <p class="count" id="project-count" aria-live="polite"></p>
-                <div class="grid projects-grid" id="projects-grid">
-                    <noscript
-                        ><p>
-                            Enable JavaScript to browse projects, or visit
-                            <a href="https://github.com/gaurav7902">my GitHub</a
-                            >.
-                        </p></noscript
-                    >
-                </div>
-                <div class="projects-footer">
-                    <a
-                        class="quiet-link"
-                        href="https://github.com/gaurav7902?tab=repositories"
-                        target="_blank"
-                        rel="noopener noreferrer"
-                        >All repositories <i class="fas fa-arrow-right"></i
-                    ></a>
-                </div>
-            </section>
-
-            <section id="group-projects" class="section container">
-                <div class="section-head reveal">
-                    <span class="section-label">Collaborative work</span>
-                    <h2>Built together.<br /><mark>Group projects.</mark></h2>
-                </div>
-                <div class="grid projects-grid" id="group-projects-grid"></div>
-            </section>
-
-            <section id="contributions" class="section container">
-                <div class="contrib-head reveal">
+            <section id="contributions" class="container section">
+                <div class="section-head">
                     <div>
-                        <span class="section-label">Open source</span>
-                        <h2>
-                            Build in public.<br /><mark>Give back often.</mark>
-                        </h2>
+                        <h2>Open source<span>.</span></h2>
                         <p>
-                            Open source is where I sharpen my thinking and learn
-                            from people building at a different scale. A record
-                            of pull requests, documentation, translations,
-                            discussions, and issues across projects I use.
+                            Pull requests, translations, docs, and issues across
+                            the projects I use.
                         </p>
-                        <a
-                            class="btn btn-primary"
-                            href="https://github.com/gaurav7902"
-                            target="_blank"
-                            rel="noopener noreferrer"
-                            >Visit my GitHub <i class="fab fa-github"></i
-                        ></a>
                     </div>
-                    <div class="card count-card">
-                        <strong id="contrib-count">13</strong>
-                        <span>public contributions</span>
-                    </div>
+                    <p class="contrib-total">
+                        <strong id="contrib-count">13</strong> contributions
+                        listed
+                    </p>
                 </div>
                 <div
                     id="heatmap"
-                    class="heatmap card reveal"
+                    class="heatmap"
                     role="img"
                     aria-label="Contribution activity"
                     hidden>
                     <div class="heatmap-top">
-                        <span class="heatmap-summary"></span
-                        ><span class="heatmap-legend"
-                            ><span>Less</span><i class="level-0"></i
+                        <span class="heatmap-summary"></span>
+                        <span class="heatmap-legend" aria-hidden="true">
+                            <span>Less</span><i class="level-0"></i
                             ><i class="level-1"></i><i class="level-2"></i
                             ><i class="level-3"></i><i class="level-4"></i
-                            ><span>More</span></span
-                        >
+                            ><span>More</span>
+                        </span>
                     </div>
                     <div class="heatmap-scroll">
-                        <div class="heatmap-months"></div>
-                        <div class="heatmap-body">
-                            <div class="heatmap-days">
-                                <span></span><span>Mon</span><span></span
-                                ><span>Wed</span><span></span><span>Fri</span
-                                ><span></span>
+                        <div class="heatmap-chart">
+                            <div class="heatmap-months"></div>
+                            <div class="heatmap-body">
+                                <div class="heatmap-days">
+                                    <span></span><span>Mon</span><span></span
+                                    ><span>Wed</span><span></span
+                                    ><span>Fri</span><span></span>
+                                </div>
+                                <div class="heatmap-grid"></div>
                             </div>
-                            <div class="heatmap-grid"></div>
                         </div>
                     </div>
                 </div>
@@ -408,24 +569,22 @@
                     id="contrib-filters"
                     role="group"
                     aria-label="Filter contributions by type"></div>
-                <div class="grid contrib-grid" id="contrib-grid">
+                <div class="contrib-grid" id="contrib-grid">
                     <noscript
                         ><p>
-                            Enable JavaScript to browse contributions, or visit
-                            <a href="https://github.com/gaurav7902">my GitHub</a
-                            >.
+                            Browse my contributions on
+                            <a href="https://github.com/gaurav7902">GitHub</a>.
                         </p></noscript
                     >
                 </div>
             </section>
 
-            <section id="skills" class="section container">
-                <div class="section-head reveal">
-                    <span class="section-label">Toolbox</span>
-                    <h2>Tools I <mark>reach for.</mark></h2>
+            <section id="skills" class="container section">
+                <div class="section-head">
+                    <h2>Toolbox<span>.</span></h2>
                 </div>
-                <div class="skills-grid reveal">
-                    <div class="card skill" style="--c: var(--orange)">
+                <div class="skills-grid">
+                    <section class="skill">
                         <h3>Languages</h3>
                         <ul>
                             <li>JavaScript</li>
@@ -436,8 +595,8 @@
                             <li>Bash</li>
                             <li>Java</li>
                         </ul>
-                    </div>
-                    <div class="card skill" style="--c: var(--lime)">
+                    </section>
+                    <section class="skill">
                         <h3>Frontend</h3>
                         <ul>
                             <li>React</li>
@@ -445,16 +604,16 @@
                             <li>HTML / CSS</li>
                             <li>Tailwind</li>
                         </ul>
-                    </div>
-                    <div class="card skill" style="--c: var(--blue)">
+                    </section>
+                    <section class="skill">
                         <h3>Backend &amp; data</h3>
                         <ul>
                             <li>Node.js</li>
                             <li>Express</li>
                             <li>MongoDB</li>
                         </ul>
-                    </div>
-                    <div class="card skill" style="--c: var(--yellow)">
+                    </section>
+                    <section class="skill">
                         <h3>Workflow</h3>
                         <ul>
                             <li>Git</li>
@@ -462,142 +621,126 @@
                             <li>Linux</li>
                             <li>Neovim</li>
                         </ul>
-                    </div>
+                    </section>
                 </div>
             </section>
 
-            <section id="experience" class="section container">
-                <div class="section-head reveal">
-                    <span class="section-label">The path so far</span>
-                </div>
-                <div class="timeline reveal">
-                    <article class="card">
-                        <span class="timeline-year">2025 — now</span>
-                        <div>
-                            <h3>
-                                Full-stack developer &amp; open source
-                                contributor
-                            </h3>
-                            <p>Independent / community projects</p>
-                            <small
-                                >Building full-stack applications with the MERN
-                                stack, open source tools, Linux utilities, and
-                                browser extensions across
-                                <b data-stat="repos">31</b> GitHub
-                                repositories.</small
-                            >
-                        </div>
-                    </article>
-                    <article class="card">
-                        <span class="timeline-year">2024 — 2028</span>
-                        <div>
-                            <h3>
-                                B.Tech in Computer Science &amp; Engineering
-                            </h3>
-                            <p>IIT ISM Dhanbad</p>
-                            <small
-                                >Studying software engineering, data structures,
-                                algorithms, operating systems, networking,
-                                databases, and full-stack web
-                                development.</small
-                            >
-                        </div>
-                    </article>
-                </div>
-            </section>
-
-            <section id="contact" class="contact-section">
-                <div class="container contact-inner">
-                    <span class="section-label">Say hello</span>
-                    <h2>Have a good problem?<br />Let’s work on it.</h2>
-                    <a
-                        class="btn btn-big email-link"
-                        href="mailto:patidargaurav4477@gmail.com"
-                        >patidargaurav4477@gmail.com
-                        <i class="fas fa-arrow-up-right-from-square"></i
-                    ></a>
-                    <div class="social-links">
+            <section id="contact" class="container section">
+                <div class="contact-inner">
+                    <h2>Have something<br />in mind?</h2>
+                    <div class="contact-details">
+                        <div class="contact-email">
                         <a
-                            class="btn"
-                            href="https://github.com/gaurav7902/"
+                            class="email-link"
+                            href="mailto:patidargaurav4477@gmail.com"
+                            >patidargaurav4477@gmail.com</a
+                        >
+                        <button
+                            class="copy-email"
+                            type="button"
+                            data-copy-email
+                            hidden>
+                            Copy email
+                        </button>
+                        </div>
+                        <div class="social-links">
+                        <a
+                            href="https://github.com/gaurav7902"
                             target="_blank"
                             rel="noopener noreferrer"
                             >GitHub</a
-                        ><a
-                            class="btn"
+                        >
+                        <a
                             href="https://www.linkedin.com/in/gauravpatidar/"
                             target="_blank"
                             rel="noopener noreferrer"
                             >LinkedIn</a
-                        ><a
-                            class="btn"
+                        >
+                        <a
                             href="https://x.com/ggoravv/"
                             target="_blank"
                             rel="noopener noreferrer"
                             >X / Twitter</a
-                        ><a
-                            class="btn"
+                        >
+                        <a
                             href="https://youtube.com/@go7av/"
                             target="_blank"
                             rel="noopener noreferrer"
                             >YouTube</a
-                        ><a
-                            class="btn"
+                        >
+                        <a
                             href="https://instagram.com/go7av/"
                             target="_blank"
                             rel="noopener noreferrer"
                             >Instagram</a
                         >
+                        </div>
                     </div>
                 </div>
             </section>
         </main>
 
-        <footer>
-            <div class="container">
-                <span>© 2026 Gaurav Patidar</span
-                ><span>Code. Learn. Build. Repeat.</span
-                ><a href="#top">Back to top ↑</a>
-            </div>
+        <footer class="container site-footer">
+            <span>© 2026 Gaurav Patidar</span>
+            <a href="#top">Back to top <span aria-hidden="true">↑</span></a>
         </footer>
 
-        <dialog id="palette" class="palette" aria-label="Command palette">
-            <div class="palette-top">
-                <i class="fas fa-terminal" aria-hidden="true"></i>
-                <input
-                    id="palette-input"
-                    type="text"
-                    placeholder="Type a command or search…"
-                    autocomplete="off"
-                    spellcheck="false"
-                    role="combobox"
-                    aria-expanded="true"
-                    aria-controls="palette-list"
-                    aria-autocomplete="list" />
+        <dialog
+            id="palette"
+            class="palette"
+            aria-labelledby="palette-title"
+            closedby="any">
+            <div class="dialog-top">
+                <h1 id="palette-title">Command palette</h1>
+                <form method="dialog">
+                    <button
+                        class="dialog-close"
+                        aria-label="Close command palette">
+                        ×
+                    </button>
+                </form>
             </div>
+            <label class="sr-only" for="palette-input">Search commands</label>
+            <input
+                id="palette-input"
+                type="text"
+                placeholder="Search projects or commands…"
+                autocomplete="off"
+                spellcheck="false"
+                role="combobox"
+                aria-expanded="true"
+                aria-controls="palette-list"
+                aria-autocomplete="list"
+                autofocus />
             <ul id="palette-list" role="listbox" aria-label="Commands"></ul>
-            <div class="palette-foot">
-                <span>↑↓ navigate</span><span>↵ run</span><span>esc close</span>
-            </div>
+            <p id="palette-empty" role="status" hidden>No matching commands.</p>
+            <p class="palette-foot">
+                <kbd>↑ ↓</kbd> Navigate <kbd>Enter</kbd> Run
+            </p>
         </dialog>
         <dialog
             id="drawer"
             class="drawer"
             closedby="any"
             aria-labelledby="drawer-title">
-            <div class="drawer-top">
-                <span class="section-label">Project details</span
-                ><button
-                    class="drawer-close"
-                    type="button"
-                    command="close"
-                    aria-label="Close project details">
-                    <i class="fas fa-xmark"></i>
-                </button>
+            <div class="dialog-top">
+                <span>Project details</span>
+                <form method="dialog">
+                    <button
+                        class="dialog-close"
+                        aria-label="Close project details"
+                        autofocus>
+                        ×
+                    </button>
+                </form>
             </div>
             <div class="drawer-content"></div>
+            <nav class="drawer-nav" aria-label="Browse project details">
+                <button type="button" data-prev>Previous project</button>
+                <button type="button" data-next>Next project</button>
+            </nav>
         </dialog>
-        <div id="toast" role="status" aria-live="polite"></div>
+        <div id="toast" role="status"></div>
         <script type="module" src="js/main.js"></script>
     </body>
 </html>

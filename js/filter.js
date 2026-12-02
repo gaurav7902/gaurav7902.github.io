@@ -32,12 +32,7 @@ export function setupFilter({
         cards.forEach((card) => {
             const match = !key || keysOf(card).includes(key);
             card.hidden = !match;
-            if (match) {
-                shown++;
-                card.classList.remove("pop");
-                void card.offsetWidth; // restart the pop animation
-                card.classList.add("pop");
-            }
+            if (match) shown++;
         });
         onCount?.(shown, cards.length);
     };

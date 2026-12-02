@@ -21,9 +21,10 @@ contributions.md      open-source contributions, parsed by the site
 data/projects.js      projects + group projects (edit this to add a project)
 data/github.json      GitHub snapshot, refreshed weekly by a workflow
 js/main.js            entry point
-js/ui.js              theme, progress bar, dock scroll-spy, reveal, toast
-js/effects.js         typewriter, cursor glow, card spotlight + tilt
-js/hero.js            bento hero live repo, stack chips, and IST clock
+js/ui.js              theme, email copy, and toast
+js/hero.js            hero IST clock
+js/atlas.js           interactive project and technology map
+js/atlas-physics.js   D3 force simulation and drag constraints
 js/projects.js        project cards and filter chips
 js/contributions.js   reads contributions.md
 js/github.js          shared live GitHub store (snapshot first, then the API)
@@ -39,6 +40,8 @@ scripts/sync-github.mjs
 - **Add a project:** add an object to `PROJECTS` in `data/projects.js`
   (the fields are documented at the top). Set `featured: true` to show it in
   the default view and `homepage` for a live-demo button.
+- **View counts:** the heading uses a Hits.sh badge for today's and total page
+  views. It loads on the published portfolio and skips local previews.
 - **Add a contribution:** add a `- <url>` line under a heading in
   `contributions.md`. New headings become new filter chips.
 - **Refresh GitHub numbers now:** run the "Sync GitHub data" workflow, or

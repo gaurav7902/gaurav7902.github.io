@@ -4,12 +4,8 @@ export const $$ = (selector, root = document) => [
 ];
 
 export const reduced = matchMedia("(prefers-reduced-motion: reduce)").matches;
-export const finePointer = matchMedia(
-    "(hover: hover) and (pointer: fine)",
-).matches;
 
 export const USER = "gaurav7902";
-export const EMAIL = "patidargaurav7902@gmail.com";
 
 export const esc = (value) =>
     String(value).replace(
