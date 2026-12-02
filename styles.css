@@ -28,6 +28,15 @@
     --mono: ui-monospace, "SFMono-Regular", Consolas, monospace;
     --gutter: clamp(1rem, 4vw, 3.5rem);
     --radius: 1.15rem;
+    --corner-brackets:
+        linear-gradient(currentColor, currentColor) top left / 0.65rem 1px,
+        linear-gradient(currentColor, currentColor) top left / 1px 0.65rem,
+        linear-gradient(currentColor, currentColor) top right / 0.65rem 1px,
+        linear-gradient(currentColor, currentColor) top right / 1px 0.65rem,
+        linear-gradient(currentColor, currentColor) bottom left / 0.65rem 1px,
+        linear-gradient(currentColor, currentColor) bottom left / 1px 0.65rem,
+        linear-gradient(currentColor, currentColor) bottom right / 0.65rem 1px,
+        linear-gradient(currentColor, currentColor) bottom right / 1px 0.65rem;
     --contact-bg: #d5f780;
     --contact-ink: #1d2a0e;
 }
@@ -402,7 +411,6 @@ kbd {
     --atlas-canvas: #09171b;
     --atlas-line: #365359;
     --atlas-link: #719d9f;
-    --atlas-link-active: #bceee6;
     --atlas-ink: #eef7f4;
     --atlas-muted: #acbfbe;
     --atlas-accent: #d5f780;
@@ -790,12 +798,34 @@ kbd {
 }
 
 .atlas-dot {
+    --dot-glow: 35%;
+    position: relative;
     inline-size: var(--node-size);
     block-size: var(--node-size);
     border: 1px solid var(--node-color);
     border-radius: 50%;
     background: color-mix(in srgb, var(--node-color), var(--atlas-node-bg) 65%);
-    box-shadow: 0 0 0 0.18rem var(--atlas-canvas);
+    box-shadow:
+        0 0 0 0.12rem var(--atlas-canvas),
+        0 0 calc(0.7rem * var(--glow-strength))
+            color-mix(in srgb, var(--node-color) var(--dot-glow), transparent);
+}
+
+.atlas-node[data-featured] .atlas-dot { --dot-glow: 65%; }
+
+.atlas-node::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    background: var(--corner-brackets);
+    background-repeat: no-repeat;
+    color: var(--node-color);
+    opacity: 0;
+    pointer-events: none;
+}
+
+.atlas-node:is(:hover, :focus-visible, [aria-pressed="true"])::after {
+    opacity: 1;
 }
 
 .atlas-label {
@@ -831,10 +861,26 @@ kbd {
 .atlas-node[data-kind="home"] .atlas-dot {
     display: grid;
     place-items: center;
-    background: radial-gradient(circle at 35% 25%, #edffbd, #c4ee70 85%);
+    background: radial-gradient(circle at 35% 25%, color-mix(in srgb, var(--atlas-accent), white 48%), var(--atlas-accent) 85%);
     box-shadow:
-        0 0 0 0.4rem #cff78029,
-        0 0 2.7rem #b9e27663;
+        0 0 0 0.25rem color-mix(in srgb, var(--atlas-accent) 15%, transparent),
+        0 0 calc(2rem * var(--glow-strength)) color-mix(in srgb, var(--atlas-accent) 30%, transparent);
+}
+
+.atlas-node[data-kind="home"] .atlas-dot::before,
+.atlas-node[data-kind="home"] .atlas-dot::after {
+    content: "";
+    position: absolute;
+    inset: -0.34rem;
+    border: 1px solid color-mix(in srgb, var(--atlas-accent) 48%, transparent);
+    border-radius: 50%;
+    pointer-events: none;
+}
+
+.atlas-node[data-kind="home"] .atlas-dot::after {
+    inset: -0.6rem;
+    border-style: dashed;
+    opacity: 0.6;
 }
 
 .atlas-node[data-kind="home"] img {
@@ -849,10 +895,8 @@ kbd {
 .atlas-node[data-connected] .atlas-dot {
     border-width: 2px;
 }
-.atlas-node[aria-pressed="true"] .atlas-dot,
-.atlas-node:hover .atlas-dot {
-    outline: 1px solid var(--node-color);
-    outline-offset: 0.25rem;
+.atlas-node:is(:hover, :focus-visible, [aria-pressed="true"]) .atlas-dot {
+    --dot-glow: 86%;
 }
 
 .atlas-node:focus-visible,
@@ -862,6 +906,35 @@ kbd {
 
 .atlas-node:hover {
     z-index: 2;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+    .atlas-node::after {
+        scale: 1.16;
+        transition: opacity 130ms ease, scale 130ms ease-out;
+    }
+    .atlas-node:is(:hover, :focus-visible, [aria-pressed="true"])::after {
+        scale: 1;
+    }
+    .atlas-node[data-kind="home"] .atlas-dot::before {
+        animation: atlas-ring-pulse 4.5s ease-out infinite paused;
+    }
+    .atlas-node[data-kind="home"] .atlas-dot::after {
+        animation: atlas-ring-turn 42s linear infinite paused;
+    }
+    .atlas-map[data-motion] .atlas-node[data-kind="home"] .atlas-dot::before,
+    .atlas-map[data-motion] .atlas-node[data-kind="home"] .atlas-dot::after {
+        animation-play-state: running;
+    }
+}
+
+@keyframes atlas-ring-pulse {
+    0%, 25% { scale: 1; opacity: 0.85; }
+    75%, 100% { scale: 1.35; opacity: 0; }
+}
+
+@keyframes atlas-ring-turn {
+    to { rotate: 1turn; }
 }
 
 .atlas-notes {

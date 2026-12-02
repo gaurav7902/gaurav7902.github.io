@@ -173,6 +173,7 @@ export function initAtlas() {
 
     for (const [index, node] of entries.entries()) {
         node.neighbors = new Set();
+        node.screen = {x: NaN, y: NaN, reveal: NaN, pop: NaN};
         nodes.set(node.id, node);
 
         const button = document.createElement("button");
@@ -224,9 +225,10 @@ export function initAtlas() {
         map.append(button);
     }
 
-    const edges = ATLAS_LINKS.map(([source, target]) => ({
+    const edges = ATLAS_LINKS.map(([source, target], index) => ({
         source: nodes.get(source),
         target: nodes.get(target),
+        bend: index % 2 ? 0.08 : -0.08,
     })).filter(({source, target}) => source && target);
     for (const {source, target} of edges) {
         source.neighbors.add(target);
@@ -326,16 +328,31 @@ export function initAtlas() {
         };
     }
 
-    const colors = getComputedStyle(map);
-    const link = colors.getPropertyValue("--atlas-link").trim();
-    const activeLink = colors.getPropertyValue("--atlas-link-active").trim();
+    let link;
 
-    function positionCaptions(positions, focused) {
+    function readColors() {
+        const styles = getComputedStyle(map);
+        const read = (token) => styles.getPropertyValue(token).trim();
+        const palette = new Map();
+        link = read("--atlas-link");
+        for (const node of entries) {
+            if (!node.color) node.ink = read("--atlas-accent");
+            else {
+                if (!palette.has(node.color)) palette.set(node.color, read(`--neon-${node.color}`));
+                node.ink = palette.get(node.color);
+            }
+        }
+        for (const edge of edges) edge.gradient = undefined;
+        scheduleDraw();
+    }
+
+    function positionCaptions(focused) {
         const captions = new Map();
         if (labels.checked) {
             const occupied = [];
             const inView = new Set();
-            for (const [node, {x, y}] of positions) {
+            for (const node of entries) {
+                const {x, y} = node.screen;
                 if (node.filtered || x < 0 || x > width || y < 0 || y > height)
                     continue;
                 const radius = node.radius + 3;
@@ -357,7 +374,7 @@ export function initAtlas() {
             if (showProjects) for (const node of inView) order.add(node);
             for (const node of order) {
                 if (!inView.has(node)) continue;
-                const point = positions.get(node);
+                const point = node.screen;
                 const box = findCaptionBox(
                     node,
                     point,
@@ -390,27 +407,29 @@ export function initAtlas() {
             revealStartedAt === undefined ? Infinity : now - revealStartedAt;
         const animating = elapsed < waveEnd;
         if (!animating) revealStartedAt = undefined;
-        const positions = new Map();
-        for (const node of nodes.values()) {
-            const position = toScreen(node);
+        for (const node of entries) {
+            const {screen, button} = node;
+            const x = width / 2 + (node.x - view.x) * view.zoom;
+            const y = height / 2 + (node.y - view.y) * view.zoom;
             const progress = animating
                 ? clamp((elapsed - node.revealAt) / revealDuration, 0, 1)
                 : 1;
-            // Start and finish the fade with zero velocity.
-            position.reveal = progress * progress * (3 - 2 * progress);
-            positions.set(node, position);
-            node.button.style.setProperty("--x", `${position.x}px`);
-            node.button.style.setProperty("--y", `${position.y}px`);
-            node.button.style.setProperty("--reveal", position.reveal);
+            const reveal = progress * progress * (3 - 2 * progress);
+            if (screen.x !== x) button.style.setProperty("--x", `${x}px`);
+            if (screen.y !== y) button.style.setProperty("--y", `${y}px`);
+            if (screen.reveal !== reveal) button.style.setProperty("--reveal", reveal);
+            screen.x = x;
+            screen.y = y;
+            screen.reveal = reveal;
         }
         const activeElement = document.activeElement;
         const focused = activeElement?.matches(":focus-visible")
             ? nodes.get(activeElement.dataset.node)
             : undefined;
-        const captions = positionCaptions(positions, focused);
+        const captions = positionCaptions(focused);
         const origin = home.filtered
             ? {x: width / 2, y: height / 2}
-            : positions.get(home);
+            : home.screen;
         map.style.setProperty("--origin-x", `${origin.x}px`);
         map.style.setProperty("--origin-y", `${origin.y}px`);
         if (animating && visible && !document.hidden) scheduleDraw();
@@ -420,28 +439,47 @@ export function initAtlas() {
         const focus =
             hovered || focused || (selected.project ? selected : undefined);
         const edgeScale = Number(edgeWidth.value) / 100;
-        for (const {source, target} of edges) {
+        for (const edge of edges) {
+            const {source, target, bend} = edge;
             if (source.filtered || target.filtered) continue;
-            const from = positions.get(source);
-            const to = positions.get(target);
-            const inView = source === focus || target === focus;
-            context.globalAlpha =
-                Math.min(from.reveal, to.reveal) *
-                (inView ? 0.96 : focus ? 0.18 : 0.48);
-            context.strokeStyle = inView ? activeLink : link;
-            context.lineWidth = (inView ? 1.45 : 0.85) * edgeScale;
+            const from = source.screen;
+            const to = target.screen;
+            const reveal = Math.min(from.reveal, to.reveal);
+            if (reveal === 0) continue;
+            const active = source === focus || target === focus;
+            const cx = (from.x + to.x) / 2 - (to.y - from.y) * bend;
+            const cy = (from.y + to.y) / 2 + (to.x - from.x) * bend;
+            if (!edge.gradient || edge.x1 !== from.x || edge.y1 !== from.y ||
+                edge.x2 !== to.x || edge.y2 !== to.y) {
+                const gradient = context.createLinearGradient(from.x, from.y, to.x, to.y);
+                gradient.addColorStop(0, source.ink);
+                gradient.addColorStop(1, target.ink);
+                edge.gradient = gradient;
+                edge.x1 = from.x;
+                edge.y1 = from.y;
+                edge.x2 = to.x;
+                edge.y2 = to.y;
+            }
+            context.globalAlpha = reveal * (active ? 0.92 : focus ? 0.21 : 0.5);
+            context.strokeStyle = edge.gradient;
+            context.lineWidth = (active ? 1.8 : 0.95) * edgeScale;
+            if (active) {
+                context.shadowColor = target.ink;
+                context.shadowBlur = 7;
+            }
             context.beginPath();
             context.moveTo(from.x, from.y);
-            context.lineTo(to.x, to.y);
+            context.quadraticCurveTo(cx, cy, to.x, to.y);
             context.stroke();
+            context.shadowBlur = 0;
             if (arrows.checked) {
-                drawArrow(from, to, target.radius + 5);
-                drawArrow(to, from, source.radius + 5);
+                drawArrow(cx, cy, to, target.radius + 5, target.ink);
+                drawArrow(cx, cy, from, source.radius + 5, source.ink);
             }
         }
         context.lineWidth = 0.9;
         for (const [node, box] of captions) {
-            const {x, y, reveal} = positions.get(node);
+            const {x, y, reveal} = node.screen;
             const endX = clamp(x, box.left, box.right);
             const endY = clamp(y, box.top, box.bottom);
             if (Math.hypot(endX - x, endY - y) <= node.radius + 12) continue;
@@ -455,9 +493,9 @@ export function initAtlas() {
         context.globalAlpha = 1;
     }
 
-    function drawArrow(from, to, gap) {
-        const dx = to.x - from.x;
-        const dy = to.y - from.y;
+    function drawArrow(x, y, to, gap, color) {
+        const dx = to.x - x;
+        const dy = to.y - y;
         const distance = Math.hypot(dx, dy);
         if (distance < gap + 10) return;
         const ux = dx / distance;
@@ -465,7 +503,7 @@ export function initAtlas() {
         const tipX = to.x - ux * gap;
         const tipY = to.y - uy * gap;
         const length = 5 + context.lineWidth * 2;
-        context.fillStyle = context.strokeStyle;
+        context.fillStyle = color;
         context.beginPath();
         context.moveTo(tipX, tipY);
         context.lineTo(
@@ -501,6 +539,7 @@ export function initAtlas() {
             canvas.height = Math.round(height * ratio);
             context.setTransform(ratio, 0, 0, ratio, 0, 0);
         }
+        readColors();
         if (autoFit) frameNodes();
         scheduleDraw();
     }
@@ -742,6 +781,7 @@ export function initAtlas() {
     function updatePlayback() {
         physicsButton.textContent = playing ? "Pause physics" : "Run physics";
         physics.run(playing && visible && !document.hidden);
+        map.toggleAttribute("data-motion", playing && visible && !document.hidden && !motionPreference.matches);
         if (visible && !document.hidden && revealStartedAt !== undefined)
             scheduleDraw();
     }
@@ -974,6 +1014,10 @@ export function initAtlas() {
             updatePlayback();
         }).observe(map);
     }
+    new MutationObserver(readColors).observe(document.documentElement, {
+        attributes: true,
+        attributeFilter: ["data-theme"],
+    });
     document.addEventListener("visibilitychange", updatePlayback);
     motionPreference.addEventListener("change", ({matches: reduced}) => {
         playing = !reduced;
