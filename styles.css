@@ -398,17 +398,76 @@ kbd {
 
 .project-atlas {
     color-scheme: dark;
-    --atlas-bg: #171e17;
-    --atlas-canvas: #121b13;
-    --atlas-line: #354537;
-    --atlas-link: #81977c;
-    --atlas-link-active: #bbdb8c;
-    --atlas-ink: #f2f5e8;
-    --atlas-muted: #b1bfb0;
+    --atlas-bg: #101f22;
+    --atlas-canvas: #09171b;
+    --atlas-line: #365359;
+    --atlas-link: #719d9f;
+    --atlas-link-active: #bceee6;
+    --atlas-ink: #eef7f4;
+    --atlas-muted: #acbfbe;
     --atlas-accent: #d5f780;
-    --atlas-node-bg: #202b20;
+    --atlas-node-bg: #17292e;
+    --neon-cyan: #3df5ff;
+    --neon-lime: #a7ed53;
+    --neon-pink: #ff4fd8;
+    --neon-blue: #759fff;
+    --neon-orange: #ffa94d;
+    --neon-purple: #c48cff;
+    --neon-yellow: #ffe45c;
+    --neon-mint: #69e8b8;
+    --neon-silver: #c8d4df;
+    --neon-coral: #ff7d83;
+    --hud-line: color-mix(in srgb, var(--neon-cyan) 30%, transparent);
+    --hud-text: color-mix(in srgb, var(--neon-cyan) 65%, white);
+    --glow-strength: 1;
     display: grid;
     gap: 0.55rem;
+    font-family: var(--mono);
+}
+
+.project-atlas [data-color="lime"] { --node-color: var(--neon-lime); }
+.project-atlas [data-color="pink"] { --node-color: var(--neon-pink); }
+.project-atlas [data-color="blue"] { --node-color: var(--neon-blue); }
+.project-atlas [data-color="orange"] { --node-color: var(--neon-orange); }
+.project-atlas [data-color="purple"] { --node-color: var(--neon-purple); }
+.project-atlas [data-color="yellow"] { --node-color: var(--neon-yellow); }
+.project-atlas [data-color="mint"] { --node-color: var(--neon-mint); }
+.project-atlas [data-color="silver"] { --node-color: var(--neon-silver); }
+.project-atlas [data-color="coral"] { --node-color: var(--neon-coral); }
+
+.atlas-legend {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.3rem;
+}
+
+.atlas-legend button {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.45rem;
+    min-block-size: 1.85rem;
+    padding: 0.2rem 0.5rem;
+    border: 1px solid var(--atlas-line);
+    border-radius: 0.25rem;
+    background: var(--atlas-bg);
+    color: var(--atlas-ink);
+    font: 500 0.72rem/1.35 var(--mono);
+}
+
+.atlas-legend button::before {
+    content: "";
+    inline-size: 0.4rem;
+    block-size: 0.4rem;
+    border-radius: 50%;
+    background: var(--node-color);
+}
+
+.atlas-legend button:is(:hover, [aria-pressed="true"]) {
+    border-color: var(--node-color);
+}
+
+.atlas-legend button[aria-pressed="true"] {
+    background: color-mix(in srgb, var(--node-color) 18%, var(--atlas-bg));
 }
 
 .atlas-map:focus-visible,
@@ -690,10 +749,10 @@ kbd {
 }
 
 .atlas-node {
-    --node-color: #a1c2ad;
-    --node-diameter: 0.85rem;
+    --node-color: var(--atlas-muted);
+    --node-diameter: 0.64rem;
     --node-target: 2.1rem;
-    --node-size: calc(var(--node-diameter) * var(--node-scale, 1));
+    --node-size: calc(var(--node-diameter) * var(--node-scale, 1) * var(--node-user-scale, 1));
     position: absolute;
     inset: 0 auto auto 0;
     transform: translate3d(var(--x, 0px), var(--y, 0px), 0)
@@ -745,12 +804,16 @@ kbd {
     inset-inline-start: 50%;
     translate: var(--label-x, 0px) var(--label-y, 0px);
     inline-size: max-content;
-    max-inline-size: min(10rem, 58vw);
-    padding: 0.15rem 0.25rem;
-    border-radius: 0.2rem;
-    background: color-mix(in srgb, var(--atlas-canvas) 86%, transparent);
+    max-inline-size: clamp(7rem, 16vw, 12rem);
+    padding: 0.21rem 0.32rem;
+    border-radius: 0.15rem;
+    background: var(--atlas-canvas);
+    line-height: 1.25;
+    letter-spacing: 0.04em;
+    text-transform: uppercase;
     white-space: normal;
     text-align: center;
+    pointer-events: none;
 }
 
 .atlas-node[data-project]:is(:hover, :focus-visible, [aria-pressed="true"]) {

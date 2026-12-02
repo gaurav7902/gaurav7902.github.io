@@ -3,6 +3,17 @@ import {PROJECTS, GROUP_PROJECTS, ATLAS_LINKS} from "../data/projects.js";
 import {createAtlasPhysics} from "./atlas-physics.js";
 
 const projects = [...PROJECTS, ...GROUP_PROJECTS];
+const categoryColors = new Map([
+    ["Full Stack Apps", "blue"],
+    ["Tools", "lime"],
+    ["Browser Extensions", "yellow"],
+    ["AI and Data", "purple"],
+    ["Gnome Extensions", "orange"],
+    ["Games", "pink"],
+    ["VSCode Extensions", "mint"],
+    ["Notes", "silver"],
+    ["Group Projects", "coral"],
+]);
 
 const directions = {
     ArrowLeft: {x: -1, y: 0},
@@ -107,6 +118,9 @@ export function initAtlas() {
     const selection = $("#atlas-selection");
     const hint = $("#atlas-hint");
     const readout = $(".atlas-readout");
+    const legend = $(".atlas-legend");
+    const categoryButtons = new Map();
+    const categories = new Set();
     const controls = $(".atlas-controls");
     const zoomButtons = $$("[data-zoom]", controls);
     const settings = $(".atlas-settings");
@@ -157,7 +171,7 @@ export function initAtlas() {
         })),
     ];
 
-    for (const node of entries) {
+    for (const [index, node] of entries.entries()) {
         node.neighbors = new Set();
         nodes.set(node.id, node);
 
@@ -173,15 +187,24 @@ export function initAtlas() {
         dot.setAttribute("aria-hidden", "true");
         node.dot = dot;
         button.append(dot);
+        const label = document.createElement("span");
+        label.className = "atlas-label";
+        label.textContent = node.project
+            ? `${String(index).padStart(2, "0")} / ${node.label}`
+            : "00 / Home";
+        label.setAttribute("data-unplaced", "");
+        label.setAttribute("aria-hidden", "true");
+        node.caption = label;
+        button.append(label);
         if (node.project) {
+            node.category = node.project.category || "Group Projects";
+            node.color = categoryColors.get(node.category) || node.project.c;
+            button.dataset.color = node.color;
+            button.toggleAttribute("data-featured", Boolean(node.project.featured));
             button.dataset.project = node.project.r;
             button.setAttribute("aria-haspopup", "dialog");
-            const label = document.createElement("span");
-            label.className = "atlas-label";
-            label.textContent = node.label;
-            label.setAttribute("data-unplaced", "");
-            node.caption = label;
-            button.append(label);
+            node.searchText = [node.label, node.id, node.category, node.project.k, ...node.project.tags]
+                .join(" ").toLowerCase();
         } else {
             const logo = document.createElement("img");
             logo.src = "logo.svg";
@@ -208,6 +231,30 @@ export function initAtlas() {
     for (const {source, target} of edges) {
         source.neighbors.add(target);
         target.neighbors.add(source);
+    }
+    const featured = entries.filter((node) => node.project?.featured);
+    for (const node of entries) {
+        if (!node.project) continue;
+        const scale = (node.project.featured ? 1.6 : 1) + Math.min(0.3, node.neighbors.size * 0.07);
+        node.button.style.setProperty("--node-scale", scale);
+    }
+    const categoryOrder = new Set([...categoryColors.keys(), ...entries.map((node) => node.category)]);
+    for (const category of categoryOrder) {
+        const node = entries.find((entry) => entry.category === category);
+        if (!node?.project) continue;
+        const chip = document.createElement("button");
+        chip.type = "button";
+        chip.dataset.color = node.color;
+        chip.textContent = category;
+        chip.setAttribute("aria-pressed", "false");
+        chip.setAttribute("aria-controls", map.id);
+        chip.addEventListener("click", () => {
+            if (!categories.delete(category)) categories.add(category);
+            filterNodes();
+            frameNodes();
+        });
+        categoryButtons.set(category, chip);
+        legend.append(chip);
     }
 
     let selected = home;
@@ -254,13 +301,15 @@ export function initAtlas() {
         selection.textContent = node.project
             ? node.label
             : "Explore the network";
-        if (node.project) {
-            hint.textContent = node.project.tags.join(" · ");
-        } else {
-            hint.textContent = `${projects.length} projects. Select a node to open its details.`;
-        }
+        updateHint();
 
         scheduleDraw();
+    }
+
+    function updateHint(count = entries.filter((node) => node.project && !node.filtered).length) {
+        if (selected.project) hint.textContent = selected.project.tags.join(" · ");
+        else if (!count) hint.textContent = "No matching projects.";
+        else hint.textContent = `${count} ${count === 1 ? "project" : "projects"}. Select a node to open its details.`;
     }
 
     function toScreen(point) {
@@ -301,14 +350,13 @@ export function initAtlas() {
 
             const showProjects =
                 search.value.trim() || view.zoom >= overviewZoom * 1.65;
-            const order = new Set([
-                focused,
-                selected,
-                hovered,
-                ...(showProjects ? inView : []),
-            ]);
+            const order = new Set([home, ...featured, focused, selected, hovered]);
+            for (const focus of [focused, hovered]) {
+                if (focus) for (const neighbor of focus.neighbors) order.add(neighbor);
+            }
+            if (showProjects) for (const node of inView) order.add(node);
             for (const node of order) {
-                if (!inView.has(node) || node.kind === "home") continue;
+                if (!inView.has(node)) continue;
                 const point = positions.get(node);
                 const box = findCaptionBox(
                     node,
@@ -331,11 +379,7 @@ export function initAtlas() {
             }
         }
         for (const node of nodes.values()) {
-            if (node.kind !== "home")
-                node.caption.toggleAttribute(
-                    "data-unplaced",
-                    !captions.has(node),
-                );
+            node.caption.toggleAttribute("data-unplaced", !captions.has(node));
         }
         return captions;
     }
@@ -546,6 +590,7 @@ export function initAtlas() {
         finishReveal();
         physics.reset();
         search.value = "";
+        categories.clear();
         filterNodes();
         select(home);
         frameNodes();
@@ -718,18 +763,14 @@ export function initAtlas() {
         finishReveal();
         const query = search.value.trim().toLowerCase();
         let count = 0;
+        for (const [category, chip] of categoryButtons) {
+            chip.setAttribute("aria-pressed", String(categories.has(category)));
+        }
         for (const node of nodes.values()) {
             node.filtered = Boolean(query);
             if (node.project) {
-                const text = [
-                    node.label,
-                    node.id,
-                    node.project.k,
-                    ...node.project.tags,
-                ]
-                    .join(" ")
-                    .toLowerCase();
-                node.filtered = !text.includes(query);
+                node.filtered = !node.searchText.includes(query) ||
+                    (categories.size > 0 && !categories.has(node.category));
                 if (!node.filtered) count++;
             }
             node.button.toggleAttribute("data-filtered", node.filtered);
@@ -741,12 +782,13 @@ export function initAtlas() {
             ? `${count} of ${projects.length} projects`
             : "No matching projects";
         if (selected.filtered) select(home);
+        updateHint(count);
         scheduleDraw();
     }
 
     function resizeNodes() {
         const scale = Number(nodeSize.value);
-        map.style.setProperty("--node-scale", scale / 100);
+        map.style.setProperty("--node-user-scale", scale / 100);
         $("#atlas-node-size-value").value = `${scale}%`;
         resize();
     }
@@ -886,8 +928,9 @@ export function initAtlas() {
         scheduleDraw();
     });
     $("[data-reset-options]", settings).addEventListener("click", () => {
-        const hadSearch = Boolean(search.value.trim());
+        const hadFilter = Boolean(search.value.trim() || categories.size);
         search.value = "";
+        categories.clear();
         labels.checked = true;
         arrows.checked = false;
         nodeSize.value = "100";
@@ -898,7 +941,7 @@ export function initAtlas() {
         updateRepulsion();
         filterNodes();
         resizeNodes();
-        if (hadSearch) frameNodes();
+        if (hadFilter) frameNodes();
     });
     movePanel.addEventListener("click", (event) => {
         const button = event.target.closest("[data-direction]");
@@ -916,6 +959,7 @@ export function initAtlas() {
 
     map.hidden = false;
     controls.hidden = false;
+    legend.hidden = false;
     settings.hidden = false;
     movePanel.hidden = false;
     readout.hidden = false;
