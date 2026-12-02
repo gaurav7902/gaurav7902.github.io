@@ -68,8 +68,9 @@ function seedOverview(home, nodes) {
 
 function findCaptionBox(node, point, occupied, width, height) {
     const {width: labelWidth, height: labelHeight} = node.captionSize;
-    const inset = 4;
-    if (labelWidth + 2 * inset > width || labelHeight + 2 * inset > height)
+    const inset = 12;
+    const hudInset = 32;
+    if (labelWidth + 2 * inset > width || labelHeight + 2 * hudInset > height)
         return;
 
     const gap = node.radius + 6;
@@ -96,7 +97,7 @@ function findCaptionBox(node, point, occupied, width, height) {
         ];
         for (const [x, y] of candidates) {
             const left = clamp(x, inset, width - labelWidth - inset);
-            const top = clamp(y, inset, height - labelHeight - inset);
+            const top = clamp(y, hudInset, height - labelHeight - hudInset);
             const right = left + labelWidth;
             const bottom = top + labelHeight;
             const overlaps = occupied.some(
@@ -115,6 +116,10 @@ export function initAtlas() {
     const map = $("#atlas-map");
     const canvas = $("canvas", map);
     const context = canvas.getContext("2d");
+    const hudCounts = $("[data-atlas-counts]", map);
+    const hudCoordinates = $("[data-atlas-coordinates]", map);
+    const hudZoom = $("[data-atlas-zoom]", map);
+    const hudSimulation = $("[data-atlas-simulation]", map);
     const selection = $("#atlas-selection");
     const hint = $("#atlas-hint");
     const readout = $(".atlas-readout");
@@ -153,6 +158,7 @@ export function initAtlas() {
     let suppressClick = false;
     let autoFit = true;
     let overviewZoom = 1;
+    let cursor;
 
     const home = {
         id: "home",
@@ -240,10 +246,12 @@ export function initAtlas() {
         const scale = (node.project.featured ? 1.6 : 1) + Math.min(0.3, node.neighbors.size * 0.07);
         node.button.style.setProperty("--node-scale", scale);
     }
+    const clusters = new Map();
     const categoryOrder = new Set([...categoryColors.keys(), ...entries.map((node) => node.category)]);
     for (const category of categoryOrder) {
         const node = entries.find((entry) => entry.category === category);
         if (!node?.project) continue;
+        clusters.set(category, {nodes: entries.filter((entry) => entry.category === category)});
         const chip = document.createElement("button");
         chip.type = "button";
         chip.dataset.color = node.color;
@@ -329,12 +337,16 @@ export function initAtlas() {
     }
 
     let link;
+    let hudLine;
+    let clear;
 
     function readColors() {
         const styles = getComputedStyle(map);
         const read = (token) => styles.getPropertyValue(token).trim();
         const palette = new Map();
         link = read("--atlas-link");
+        hudLine = read("--hud-line");
+        clear = read("--atlas-clear");
         for (const node of entries) {
             if (!node.color) node.ink = read("--atlas-accent");
             else {
@@ -427,15 +439,20 @@ export function initAtlas() {
             ? nodes.get(activeElement.dataset.node)
             : undefined;
         const captions = positionCaptions(focused);
-        const origin = home.filtered
-            ? {x: width / 2, y: height / 2}
-            : home.screen;
-        map.style.setProperty("--origin-x", `${origin.x}px`);
-        map.style.setProperty("--origin-y", `${origin.y}px`);
+        if (cursor) {
+            const x = Math.round(view.x + (cursor.x - width / 2) / view.zoom);
+            const y = Math.round(view.y + (cursor.y - height / 2) / view.zoom);
+            const text = `X ${x} / Y ${y}`;
+            if (hudCoordinates.textContent !== text) hudCoordinates.textContent = text;
+        } else if (hudCoordinates.textContent !== "X — / Y —") {
+            hudCoordinates.textContent = "X — / Y —";
+        }
         if (animating && visible && !document.hidden) scheduleDraw();
         if (!context) return;
 
         context.clearRect(0, 0, width, height);
+        drawClusters();
+        if (!home.filtered) drawPolarGrid();
         const focus =
             hovered || focused || (selected.project ? selected : undefined);
         const edgeScale = Number(edgeWidth.value) / 100;
@@ -490,6 +507,65 @@ export function initAtlas() {
             context.lineTo(endX, endY);
             context.stroke();
         }
+        context.globalAlpha = 1;
+    }
+
+    function drawClusters() {
+        context.globalCompositeOperation = "lighter";
+        for (const cluster of clusters.values()) {
+            let count = 0;
+            let sumX = 0;
+            let sumY = 0;
+            let sumDistance = 0;
+            let reveal = 0;
+            for (const node of cluster.nodes) {
+                const screen = node.screen;
+                if (node.filtered || !screen.reveal || screen.x < 0 || screen.x > width ||
+                    screen.y < 0 || screen.y > height) continue;
+                count++;
+                sumX += screen.x;
+                sumY += screen.y;
+                sumDistance += screen.x * screen.x + screen.y * screen.y;
+                reveal += screen.reveal;
+            }
+            if (count < 2) continue;
+            const x = sumX / count;
+            const y = sumY / count;
+            const spread = Math.sqrt(Math.max(0, sumDistance / count - x * x - y * y));
+            const radius = clamp(spread * 1.4, 36, Math.min(width, height) * 0.52);
+            const glow = context.createRadialGradient(x, y, 0, x, y, radius);
+            glow.addColorStop(0, cluster.nodes[0].ink);
+            glow.addColorStop(1, clear);
+            context.globalAlpha = 0.095 * reveal / count;
+            context.fillStyle = glow;
+            context.fillRect(x - radius, y - radius, 2 * radius, 2 * radius);
+        }
+        context.globalCompositeOperation = "source-over";
+        context.globalAlpha = 1;
+    }
+
+    function drawPolarGrid() {
+        const {x, y} = home.screen;
+        const step = Math.min(width, height) * 0.108;
+        const radius = step * 4;
+        context.strokeStyle = hudLine;
+        context.globalAlpha = 0.46;
+        context.lineWidth = 0.8;
+        context.beginPath();
+        for (let ring = 1; ring <= 4; ring++) {
+            const r = ring * step;
+            context.moveTo(x + r, y);
+            context.arc(x, y, r, 0, Math.PI * 2);
+        }
+        for (let tick = 0; tick < 48; tick++) {
+            const angle = tick * Math.PI / 24;
+            const cos = Math.cos(angle);
+            const sin = Math.sin(angle);
+            const inner = radius - (tick % 4 ? 3 : 8);
+            context.moveTo(x + cos * inner, y + sin * inner);
+            context.lineTo(x + cos * radius, y + sin * radius);
+        }
+        context.stroke();
         context.globalAlpha = 1;
     }
 
@@ -564,6 +640,7 @@ export function initAtlas() {
     }
 
     function updateZoomButtons() {
+        hudZoom.textContent = `Zoom ${view.zoom.toFixed(2)}×`;
         zoomButtons[0].setAttribute(
             "aria-disabled",
             String(view.zoom === minZoom),
@@ -782,6 +859,7 @@ export function initAtlas() {
         physicsButton.textContent = playing ? "Pause physics" : "Run physics";
         physics.run(playing && visible && !document.hidden);
         map.toggleAttribute("data-motion", playing && visible && !document.hidden && !motionPreference.matches);
+        hudSimulation.textContent = playing && visible && !document.hidden ? "Sim running" : "Sim paused";
         if (visible && !document.hidden && revealStartedAt !== undefined)
             scheduleDraw();
     }
@@ -815,7 +893,7 @@ export function initAtlas() {
             }
             node.button.toggleAttribute("data-filtered", node.filtered);
         }
-        map.toggleAttribute("data-filtered-view", home.filtered);
+        updateCounts(count);
         setHover();
         matches.hidden = !query;
         matches.value = count
@@ -824,6 +902,12 @@ export function initAtlas() {
         if (selected.filtered) select(home);
         updateHint(count);
         scheduleDraw();
+    }
+
+    function updateCounts(projectCount) {
+        const nodeCount = projectCount + Number(!home.filtered);
+        const edgeCount = edges.filter(({source, target}) => !source.filtered && !target.filtered).length;
+        hudCounts.textContent = `Nodes ${nodeCount} · Links ${edgeCount}`;
     }
 
     function resizeNodes() {
@@ -853,13 +937,19 @@ export function initAtlas() {
     map.addEventListener("pointermove", movePointer);
     map.addEventListener("pointermove", (event) => {
         if (event.pointerType === "touch") return;
+        cursor = localPoint(event);
+        scheduleDraw();
         setHover(
             gesture?.moved
                 ? undefined
                 : nodes.get(event.target.closest(".atlas-node")?.dataset.node),
         );
     });
-    map.addEventListener("pointerleave", () => setHover());
+    map.addEventListener("pointerleave", () => {
+        cursor = undefined;
+        setHover();
+        scheduleDraw();
+    });
     map.addEventListener("focusin", () => {
         setHover();
         scheduleDraw();
@@ -1005,6 +1095,7 @@ export function initAtlas() {
     readout.hidden = false;
     resize();
     select(selected);
+    updateCounts(projects.length);
     updateZoomButtons();
     if ("ResizeObserver" in window) new ResizeObserver(resize).observe(map);
     else addEventListener("resize", resize);

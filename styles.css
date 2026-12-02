@@ -425,6 +425,9 @@ kbd {
     --neon-mint: #69e8b8;
     --neon-silver: #c8d4df;
     --neon-coral: #ff7d83;
+    --atlas-clear: transparent;
+    --atlas-grid: color-mix(in srgb, var(--neon-cyan) 12%, transparent);
+    --atlas-scanline: color-mix(in srgb, var(--atlas-ink) 2%, transparent);
     --hud-line: color-mix(in srgb, var(--neon-cyan) 30%, transparent);
     --hud-text: color-mix(in srgb, var(--neon-cyan) 65%, white);
     --glow-strength: 1;
@@ -706,13 +709,8 @@ kbd {
     -webkit-user-select: none;
     user-select: none;
     background:
-        radial-gradient(
-            ellipse at var(--origin-x, 48%) var(--origin-y, 49%),
-            #42613742,
-            transparent 72%
-        ),
-        radial-gradient(circle, #a4bd8d2d 0.8px, transparent 1px) center /
-            1.25rem 1.25rem,
+        radial-gradient(circle, var(--atlas-grid) 0.7px, transparent 1px)
+            center / 1.2rem 1.2rem,
         var(--atlas-canvas);
 }
 
@@ -724,28 +722,72 @@ kbd {
     cursor: grabbing;
 }
 
-.atlas-map::before,
-.atlas-map::after {
+.atlas-hud {
+    position: absolute;
+    z-index: 4;
+    inset: 0;
+    pointer-events: none;
+    color: var(--hud-text);
+    font: 600 clamp(0.62rem, 0.55rem + 0.2vw, 0.75rem)/1.4 var(--mono);
+    letter-spacing: 0.065em;
+    text-transform: uppercase;
+    background: repeating-linear-gradient(transparent 0 3px, var(--atlas-scanline) 3px 4px);
+}
+
+.atlas-hud::before {
     content: "";
     position: absolute;
-    z-index: -1;
-    inset: var(--origin-y, 49%) auto auto var(--origin-x, 48%);
-    inline-size: min(54%, 20rem);
-    aspect-ratio: 1;
-    transform: translate(-50%, -50%);
-    border-radius: 50%;
-    border: 1px solid #b5d58b1c;
-    pointer-events: none;
+    inset: 0.45rem;
+    color: var(--hud-line);
+    background: var(--corner-brackets);
+    background-repeat: no-repeat;
 }
 
-.atlas-map::after {
-    inline-size: min(36%, 13.75rem);
-    border-style: dashed;
+.atlas-hud::after {
+    content: "";
+    position: absolute;
+    inset: 0 1px auto;
+    block-size: 17%;
+    opacity: 0;
+    background: linear-gradient(transparent, var(--atlas-grid));
 }
 
-.atlas-map[data-filtered-view]::before,
-.atlas-map[data-filtered-view]::after {
-    display: none;
+.atlas-hud-top,
+.atlas-hud-bottom {
+    position: absolute;
+    inset: 0.78rem 0.92rem auto;
+    display: flex;
+    justify-content: space-between;
+    gap: 0.35rem;
+}
+
+.atlas-hud-bottom {
+    inset-block: auto 0.78rem;
+    align-items: end;
+}
+
+.atlas-hud-state {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: end;
+    gap: 0.1rem 0.8rem;
+    text-align: end;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+    .atlas-hud::after {
+        animation: atlas-sweep 18s linear infinite paused;
+    }
+    .atlas-map[data-motion] .atlas-hud::after {
+        animation-play-state: running;
+    }
+}
+
+@keyframes atlas-sweep {
+    0%, 44% { transform: translateY(-100%); opacity: 0; }
+    49% { opacity: 0.37; }
+    87% { transform: translateY(600%); opacity: 0.37; }
+    92%, 100% { transform: translateY(640%); opacity: 0; }
 }
 
 .atlas-map canvas {
