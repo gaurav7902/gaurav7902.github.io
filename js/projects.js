@@ -15,6 +15,18 @@ const previews = {
         kind: "graph",
         art: '<div class="preview-network"><i></i><i></i><i></i><i></i><b></b><b></b><b></b><b></b><b></b></div>',
     },
+    "onedrive-dl": {
+        kind: "terminal",
+        art: '<div class="preview-panel preview-terminal"><span>›_</span><i></i><i></i><i></i></div>',
+    },
+    jobsense: {
+        kind: "search",
+        art: '<div class="preview-panel preview-search"><span></span><i></i><i></i><i></i></div>',
+    },
+    QualityTube: {
+        kind: "player",
+        art: '<div class="preview-panel preview-player"><span></span><i></i></div>',
+    },
 };
 
 export function projectArt(project) {
@@ -26,7 +38,7 @@ export function projectArt(project) {
 function card(project) {
     const category = project.category || project.k;
     const demo = project.homepage
-        ? `<a href="${esc(project.homepage)}" target="_blank" rel="noopener noreferrer" aria-label="Demo for ${esc(project.t)}">Demo</a>`
+        ? `<a href="${esc(project.homepage)}" target="_blank" rel="noopener noreferrer" aria-label="Demo for ${esc(project.t)}">Demo <span aria-hidden="true">↗</span></a>`
         : "";
     return `<article class="project" data-repo="${esc(project.r)}" data-category="${esc(category)}" ${project.featured ? "data-featured" : ""} style="--project-color: var(--${project.c})">
         ${projectArt(project)}
@@ -37,7 +49,7 @@ function card(project) {
             <ul class="tags">${project.tags.map((tag) => `<li>${esc(tag)}</li>`).join("")}</ul>
             <div class="project-links">
                 ${demo}
-                <a href="${esc(repoUrl(project))}" target="_blank" rel="noopener noreferrer" aria-label="Source for ${esc(project.t)}">Source</a>
+                <a href="${esc(repoUrl(project))}" target="_blank" rel="noopener noreferrer" aria-label="Source for ${esc(project.t)}">Source <span aria-hidden="true">↗</span></a>
             </div>
         </div>
     </article>`;
