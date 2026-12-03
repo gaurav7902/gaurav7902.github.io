@@ -29,6 +29,7 @@
 # Discussion Mentions
 
 - https://github.com/super-productivity/super-productivity/discussions/7908
+- https://github.com/wildorigins/wildos/discussions/116
 
 # Issues
 
