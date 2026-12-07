@@ -1101,7 +1101,7 @@ kbd {
     .atlas-node:is(:hover, :focus-visible, [aria-pressed="true"])::after {
         scale: 1;
     }
-    .atlas-node[data-kind="home"] .atlas-dot::before {
+    .atlas-map[data-pulses] .atlas-node[data-kind="home"] .atlas-dot::before {
         animation: atlas-ring-pulse 4.5s ease-out infinite paused;
     }
     .atlas-node[data-kind="home"] .atlas-dot::after {
@@ -2704,6 +2704,18 @@ dialog::backdrop {
 @media (max-width: 40rem) {
     .hero {
         padding-block-start: 2.85rem;
+    }
+    .atlas-legend {
+        flex-wrap: nowrap;
+        overflow-x: auto;
+    }
+    .atlas-legend button {
+        flex: none;
+        min-block-size: 2.75rem;
+        white-space: nowrap;
+    }
+    .atlas-node[data-project] {
+        --node-diameter: 0.72rem;
     }
     .atlas-node[data-kind="home"] {
         --node-diameter: 3.15rem;

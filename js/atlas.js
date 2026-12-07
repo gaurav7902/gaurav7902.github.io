@@ -152,8 +152,11 @@ export function initAtlas() {
     const map = $("#atlas-map");
     const canvas = $("canvas", map);
     const context = canvas.getContext("2d");
+    const lowEndDevice = navigator.hardwareConcurrency < 4;
     const pulseCanvas = $(".atlas-pulses", map);
-    const pulses = pulseCanvas.getContext("2d");
+    const pulses = lowEndDevice ? null : pulseCanvas.getContext("2d");
+    pulseCanvas.hidden = lowEndDevice;
+    map.toggleAttribute("data-pulses", !lowEndDevice);
     const hudCounts = $("[data-atlas-counts]", map);
     const hudCoordinates = $("[data-atlas-coordinates]", map);
     const hudZoom = $("[data-atlas-zoom]", map);
@@ -194,6 +197,7 @@ export function initAtlas() {
     const nodes = new Map();
     const pointers = new Map();
     const view = {x: 0, y: 0, zoom: 1};
+    const compactLayout = matchMedia("(max-width: 40rem)");
     const motionPreference = matchMedia("(prefers-reduced-motion: reduce)");
     let playing = !motionPreference.matches;
     let visible = !("IntersectionObserver" in window);
@@ -380,6 +384,7 @@ export function initAtlas() {
         edges,
         onPhysicsTick,
         readRepulsion(),
+        !lowEndDevice,
     );
     const wave = [home];
     home.revealAt = 0;
@@ -522,6 +527,7 @@ export function initAtlas() {
             }
             for (const node of captionOrder) {
                 if (
+                    node === previewNode ||
                     !node.inView ||
                     !findCaptionBox(node, occupied, width, height)
                 )
@@ -901,10 +907,14 @@ export function initAtlas() {
             }
         }
         const ratio = Math.min(window.devicePixelRatio || 1, 2);
-        canvas.width = pulseCanvas.width = Math.round(width * ratio);
-        canvas.height = pulseCanvas.height = Math.round(height * ratio);
+        canvas.width = Math.round(width * ratio);
+        canvas.height = Math.round(height * ratio);
         context?.setTransform(ratio, 0, 0, ratio, 0, 0);
-        pulses?.setTransform(ratio, 0, 0, ratio, 0, 0);
+        if (pulses) {
+            pulseCanvas.width = canvas.width;
+            pulseCanvas.height = canvas.height;
+            pulses.setTransform(ratio, 0, 0, ratio, 0, 0);
+        }
         if (previewNode) measurePreview();
         readColors();
         if (autoFit) frameNodes();
@@ -1119,8 +1129,8 @@ export function initAtlas() {
         view.y = home.filtered ? (top + bottom) / 2 : home.y;
         const spanX = 2 * Math.max(view.x - left, right - view.x, 1);
         const spanY = 2 * Math.max(view.y - top, bottom - view.y, 1);
-        const horizontalPadding = 29;
-        const verticalPadding = 42;
+        const horizontalPadding = compactLayout.matches ? 19 : 29;
+        const verticalPadding = compactLayout.matches ? 36 : 42;
         view.zoom = clamp(
             Math.min(
                 (width - horizontalPadding * 2) / spanX,

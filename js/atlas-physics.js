@@ -16,7 +16,13 @@ const forces = {
     velocityDecay: 0.4,
 };
 
-export function createAtlasPhysics(nodes, edges, onTick, repulsion) {
+export function createAtlasPhysics(
+    nodes,
+    edges,
+    onTick,
+    repulsion,
+    pointerForceEnabled = true,
+) {
     const nodeCharge = (node) =>
         -repulsion.node * Math.sqrt(1 + node.neighbors.size * 0.5);
     const nodeRepulsion = forceManyBody().strength(nodeCharge);
@@ -51,7 +57,7 @@ export function createAtlasPhysics(nodes, edges, onTick, repulsion) {
         .force("x", forceX(0).strength(forces.centerForce / 100))
         .force("y", forceY(0).strength(forces.centerForce / 100))
         .force("edge-repulsion", edgeRepulsion)
-        .force("pointer", repelPointer)
+        .force("pointer", pointerForceEnabled ? repelPointer : null)
         .force(
             "collide",
             forceCollide()
@@ -73,6 +79,7 @@ export function createAtlasPhysics(nodes, edges, onTick, repulsion) {
     let active = false;
 
     function setPointer(next) {
+        if (!pointerForceEnabled) return;
         pointer = next;
         if (!active || !pointer || held) return;
         for (const node of nodes.values()) {

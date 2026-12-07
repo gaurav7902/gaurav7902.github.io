@@ -28,7 +28,7 @@ js/atlas-physics.js   D3 simulation and adjustable repulsion
 js/atlas-edge-force.js  keeps unrelated edges apart
 js/projects.js        project cards and filter chips
 js/contributions.js   reads contributions.md
-js/github.js          shared live GitHub store (snapshot first, then the API)
+js/github.js          shared GitHub store backed by the committed snapshot
 js/heatmap.js         contribution calendar and repository-activity fallback
 js/drawer.js          project details popup, deep links, and card navigation
 js/palette.js         Ctrl/Cmd+K command palette
