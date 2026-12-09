@@ -25,6 +25,7 @@
 - https://github.com/bilawalsidhu/gods-eye-view/pull/210
 - https://github.com/alirezarezvani/claude-skills/pull/889
 - https://github.com/bobbyiliev/101-linux-commands/pull/5
+- https://github.com/github/docs/pull/47275
 
 # Discussion Mentions
 
