@@ -5,6 +5,7 @@
 - https://github.com/Soham109/cpos/pull/5
 - https://github.com/NeptuneHub/AudioMuse-AI/pull/737
 - https://github.com/Tudmotu/gnome-shell-extension-clipboard-indicator/pull/628
+- https://github.com/unslothai/unsloth/pull/22429
 
 ## CI/CD
 
@@ -26,7 +27,6 @@
 - https://github.com/alirezarezvani/claude-skills/pull/889
 - https://github.com/bobbyiliev/101-linux-commands/pull/5
 - https://github.com/github/docs/pull/47275
-- https://github.com/unslothai/unsloth/pull/22429
 
 # Discussion Mentions
 
