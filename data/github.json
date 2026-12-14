@@ -1,8 +1,8 @@
 {
-  "generated": "2026-12-07T13:36:49.461Z",
+  "generated": "2026-12-14T19:27:02.157Z",
   "user": {
-    "followers": 4,
-    "public_repos": 56
+    "followers": 5,
+    "public_repos": 58
   },
   "repos": [
     {
@@ -11,10 +11,43 @@
       "language": "JavaScript",
       "fork": false,
       "stars": 0,
-      "pushed_at": "2026-12-07T06:08:39Z",
+      "pushed_at": "2026-12-10T11:59:59Z",
       "homepage": "https://thegorav.xyz/",
       "topics": [],
       "url": "https://github.com/gaurav7902/gaurav7902.github.io"
+    },
+    {
+      "name": "unsloth",
+      "description": "Local UI to run and train LLMs and diffusion models. Supports GGUF, MLX, Qwen4, DeepSeek-V4.1, MiniMax-H3, Gemma 4, FLUX and more.",
+      "language": "Python",
+      "fork": true,
+      "stars": 0,
+      "pushed_at": "2026-12-10T10:38:05Z",
+      "homepage": "https://unsloth.ai",
+      "topics": [],
+      "url": "https://github.com/gaurav7902/unsloth"
+    },
+    {
+      "name": "QualityTube",
+      "description": "An extension for always having highest quality on youtube videos",
+      "language": "JavaScript",
+      "fork": false,
+      "stars": 0,
+      "pushed_at": "2026-12-09T13:21:23Z",
+      "homepage": "https://thegorav.xyz/QualityTube/",
+      "topics": [],
+      "url": "https://github.com/gaurav7902/QualityTube"
+    },
+    {
+      "name": "docs",
+      "description": "The open-source repo for docs.github.com",
+      "language": "TypeScript",
+      "fork": true,
+      "stars": 0,
+      "pushed_at": "2026-12-09T05:51:49Z",
+      "homepage": "https://docs.github.com",
+      "topics": [],
+      "url": "https://github.com/gaurav7902/docs"
     },
     {
       "name": "gnome-widgets",
@@ -43,22 +76,11 @@
       "description": "Dark mode for Codeforces",
       "language": "CSS",
       "fork": false,
-      "stars": 4,
+      "stars": 5,
       "pushed_at": "2026-12-02T03:44:01Z",
       "homepage": "https://gaurav7902.github.io/codeforces-darktheme/",
       "topics": [],
       "url": "https://github.com/gaurav7902/codeforces-darktheme"
-    },
-    {
-      "name": "QualityTube",
-      "description": "An extension for always having highest quality on youtube videos",
-      "language": "JavaScript",
-      "fork": false,
-      "stars": 0,
-      "pushed_at": "2026-12-02T03:36:42Z",
-      "homepage": "https://thegorav.xyz/QualityTube/",
-      "topics": [],
-      "url": "https://github.com/gaurav7902/QualityTube"
     },
     {
       "name": "wildos",
@@ -76,7 +98,7 @@
       "description": "A MERN stack based secure Ecommerce Website.",
       "language": "JavaScript",
       "fork": false,
-      "stars": 2,
+      "stars": 3,
       "pushed_at": "2026-11-29T00:01:45Z",
       "homepage": "https://buy-nest-ecom-website-frontend.vercel.app/",
       "topics": [
@@ -651,16 +673,9 @@
     }
   ],
   "calendar": {
-    "start": "2025-12-07",
-    "total": 498,
+    "start": "2025-12-14",
+    "total": 519,
     "counts": [
-      0,
-      0,
-      0,
-      0,
-      0,
-      0,
-      0,
       0,
       0,
       0,
@@ -901,7 +916,7 @@
       0,
       2,
       2,
-      12,
+      11,
       0,
       3,
       2,
@@ -1019,7 +1034,14 @@
       0,
       0,
       0,
-      1
+      1,
+      0,
+      17,
+      3,
+      2,
+      0,
+      0,
+      0
     ]
   }
 }
